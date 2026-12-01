@@ -7,6 +7,7 @@ import { getCustomer } from "@/server/auth/customer";
 import { prisma } from "@/server/db";
 import { formatDate, formatMoney } from "@/lib/format";
 import { LogoutButton } from "@/components/store/auth-forms";
+import { accountLinkPayload, botUsername } from "@/server/telegram/link-account";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/account">): Promise<Metadata> {
   const { locale } = await params;
@@ -19,6 +20,7 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
   const c = await getCustomer();
   if (!c) redirect(`/${locale}/account/login`);
   const d = getDictionary(locale);
+  const bot = botUsername();
   const [history, orders] = await Promise.all([
     prisma.loyaltyTransaction.findMany({ where: { customerId: c.id }, orderBy: { createdAt: "desc" }, take: 20 }),
     prisma.order.count({ where: { customerId: c.id, placedByAccount: true } }),
@@ -46,6 +48,17 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
           <p className="mt-2 font-display text-3xl">♡</p>
         </Link>
       </div>
+      {bot && (
+        <section className="card mt-6 flex flex-wrap items-center justify-between gap-4 p-6">
+          <div>
+            <p className="eyebrow">{d.account.telegramTitle}</p>
+            <p className="mt-2 text-sm text-muted">{c.telegramChatId ? d.account.telegramConnected : d.account.telegramText}</p>
+          </div>
+          {!c.telegramChatId && (
+            <a href={`https://t.me/${bot}?start=${accountLinkPayload(c.id)}`} target="_blank" rel="noopener noreferrer" className="btn-outline">{d.account.telegramConnect}</a>
+          )}
+        </section>
+      )}
       <section className="mt-10 grid gap-8 md:grid-cols-2">
         <div>
           <h2 className="mb-4 text-[13px] font-semibold uppercase tracking-[0.14em]">{d.account.profile}</h2>

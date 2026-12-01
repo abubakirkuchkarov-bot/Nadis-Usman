@@ -241,6 +241,10 @@ const en: Dictionary = {
     bonusHistory: "Bonus history",
     profile: "Profile",
     consent: "Receive news and offers",
+    telegramTitle: "Telegram notifications",
+    telegramConnect: "Connect Telegram",
+    telegramConnected: "Telegram connected — order updates are sent to the bot.",
+    telegramText: "Get order updates and back-in-stock messages in Telegram.",
   },
   errors: {
     REQUIRED: "Required field",

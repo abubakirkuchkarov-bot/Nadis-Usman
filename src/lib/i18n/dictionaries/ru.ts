@@ -239,6 +239,10 @@ const ru = {
     bonusHistory: "История бонусов",
     profile: "Профиль",
     consent: "Получать новости и предложения",
+    telegramTitle: "Уведомления в Telegram",
+    telegramConnect: "Подключить Telegram",
+    telegramConnected: "Telegram подключён — статусы заказов приходят в бот.",
+    telegramText: "Получайте статусы заказов и сообщения о поступлении товара в Telegram.",
   },
   errors: {
     REQUIRED: "Обязательное поле",

@@ -32,7 +32,7 @@ export async function getCustomer() {
     where: { id: hashToken(token) },
     include: {
       customer: {
-        select: { id: true, firstName: true, lastName: true, phone: true, email: true, bonusBalance: true, locale: true, marketingConsent: true },
+        select: { id: true, firstName: true, lastName: true, phone: true, email: true, bonusBalance: true, locale: true, marketingConsent: true, telegramChatId: true },
       },
     },
   });

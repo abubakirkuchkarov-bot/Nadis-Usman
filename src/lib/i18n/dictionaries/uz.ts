@@ -241,6 +241,10 @@ const uz: Dictionary = {
     bonusHistory: "Bonuslar tarixi",
     profile: "Profil",
     consent: "Yangilik va takliflarni olish",
+    telegramTitle: "Telegram bildirishnomalari",
+    telegramConnect: "Telegramni ulash",
+    telegramConnected: "Telegram ulangan — buyurtma holatlari botga keladi.",
+    telegramText: "Buyurtma holatlari va mahsulot kelgani haqida xabarlarni Telegramda oling.",
   },
   errors: {
     REQUIRED: "Majburiy maydon",
