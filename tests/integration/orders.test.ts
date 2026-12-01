@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterAll } from "vitest";
 import { prisma } from "@/server/db";
 import { createOrder } from "@/server/orders/create";
-import { changeOrderStatus, expireReservations } from "@/server/orders/status";
+import { changeOrderStatus, expireOrder, expireReservations } from "@/server/orders/status";
 import { resetDb, seedCatalog, checkoutInput } from "../support/db";
 import { AppError } from "@/server/errors";
 import { ForbiddenError } from "@/server/permissions";
@@ -165,6 +165,60 @@ describe("status workflow and permissions", () => {
     expect(await expireReservations()).toBe(1);
     expect(await stockOf(v.id)).toBe(3);
     expect((await prisma.order.findUniqueOrThrow({ where: { id: b.id } })).status).toBe("CANCELLED");
+  });
+
+  it("expiry never cancels an order confirmed or put under review after the job read the list", async () => {
+    const v = cat.v("BLK", "L");
+    const past = new Date(Date.now() - 100 * 3600_000);
+    const mg = await staff("MANAGER");
+    const paid = await createOrder({ input: checkoutInput(), lines: [{ variantId: v.id, quantity: 1 }], now: past });
+    const review = await createOrder({ input: checkoutInput(), lines: [{ variantId: v.id, quantity: 1 }], now: past });
+    // Simulates the race: the job selected both orders, then staff acted before the job reached them.
+    await changeOrderStatus(mg, { orderId: paid.id, to: "PAYMENT_CONFIRMED", payment: { method: "VISA", amount: paid.total } });
+    await changeOrderStatus(mg, { orderId: review.id, to: "PAYMENT_UNDER_REVIEW" });
+    expect(await expireOrder(paid.id)).toBe(false);
+    expect(await expireOrder(review.id)).toBe(false);
+    const o = await prisma.order.findUniqueOrThrow({ where: { id: paid.id }, include: { payments: true } });
+    expect(o.status).toBe("PAYMENT_CONFIRMED");
+    expect(o.payments[0].status).toBe("CONFIRMED");
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: review.id } })).status).toBe("PAYMENT_UNDER_REVIEW");
+    expect(await stockOf(v.id)).toBe(1); // both reservations still held
+    expect(await expireReservations()).toBe(0);
+  });
+
+  it("returning from review to awaiting payment opens a fresh reservation window", async () => {
+    const v = cat.v("BLK", "S");
+    const mg = await staff("MANAGER");
+    const r = await createOrder({ input: checkoutInput(), lines: [{ variantId: v.id, quantity: 1 }], now: new Date(Date.now() - 100 * 3600_000) });
+    await changeOrderStatus(mg, { orderId: r.id, to: "PAYMENT_UNDER_REVIEW" });
+    await changeOrderStatus(mg, { orderId: r.id, to: "AWAITING_PAYMENT", note: "payment not found yet" });
+    const o = await prisma.order.findUniqueOrThrow({ where: { id: r.id } });
+    expect(o.reservedUntil!.getTime()).toBeGreaterThan(Date.now() + 3600_000);
+    expect(await expireReservations()).toBe(0);
+    expect(await stockOf(v.id)).toBe(2);
+  });
+
+  it("payment confirmation racing the expiry job ends in one consistent state", async () => {
+    const owner = await staff("OWNER");
+    for (let i = 0; i < 5; i++) {
+      const v = cat.v("BEI", "M");
+      const before = await stockOf(v.id);
+      const r = await createOrder({ input: checkoutInput(), lines: [{ variantId: v.id, quantity: 1 }], now: new Date(Date.now() - 100 * 3600_000) });
+      const [, expired] = await Promise.allSettled([
+        changeOrderStatus(owner, { orderId: r.id, to: "PAYMENT_CONFIRMED", payment: { method: "VISA", amount: r.total } }),
+        expireOrder(r.id),
+      ]);
+      const o = await prisma.order.findUniqueOrThrow({ where: { id: r.id }, include: { payments: true } });
+      if (o.status === "CANCELLED") {
+        expect(expired).toMatchObject({ status: "fulfilled", value: true });
+        expect(o.payments.every((p) => p.status !== "CONFIRMED")).toBe(true);
+        expect(await stockOf(v.id)).toBe(before);
+      } else {
+        expect(o.status).toBe("PAYMENT_CONFIRMED");
+        expect(await stockOf(v.id)).toBe(before - 1);
+        await changeOrderStatus(owner, { orderId: r.id, to: "CANCELLED" }); // restore stock for the next round
+      }
+    }
   });
 
   it("loyalty: earn on delivery for account orders, redeem with limit, reverse on refund", async () => {

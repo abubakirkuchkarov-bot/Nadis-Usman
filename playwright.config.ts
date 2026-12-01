@@ -9,6 +9,19 @@ import "dotenv/config";
 const baseURL = process.env.E2E_BASE_URL || "http://localhost:3000";
 if (/nadisosman\.(uz|com)/.test(baseURL)) throw new Error("Refusing to run e2e against production");
 
+// E2E places real orders, so by default it only runs against a local app backed by a local database.
+const LOCAL = ["localhost", "127.0.0.1", "[::1]", "::1"];
+const allowRemote = process.env.E2E_ALLOW_REMOTE === "1"; // only for a disposable staging copy
+if (!allowRemote && !LOCAL.includes(new URL(baseURL).hostname)) throw new Error(`Refusing to run e2e against ${baseURL}`);
+const dbHost = (() => {
+  try {
+    return new URL(process.env.DATABASE_URL ?? "").hostname;
+  } catch {
+    return "";
+  }
+})();
+if (!allowRemote && dbHost && !LOCAL.includes(dbHost)) throw new Error(`Refusing to run e2e: DATABASE_URL points at ${dbHost}, not a local database`);
+
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 60_000,

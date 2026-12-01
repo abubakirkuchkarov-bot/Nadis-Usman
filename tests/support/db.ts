@@ -1,8 +1,10 @@
 import { prisma } from "@/server/db";
+import { assertSafeTestDatabase } from "./test-db-guard";
 
 /** Empties every table in the test database (never runs against DATABASE_URL from .env). */
 export async function resetDb() {
-  if (!process.env.TEST_DATABASE_URL || process.env.DATABASE_URL !== process.env.TEST_DATABASE_URL) {
+  assertSafeTestDatabase(process.env.TEST_DATABASE_URL, undefined);
+  if (process.env.DATABASE_URL !== process.env.TEST_DATABASE_URL) {
     throw new Error("resetDb refused: not pointed at TEST_DATABASE_URL");
   }
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
