@@ -9,13 +9,11 @@ import type { ProductCardData } from "@/server/catalog";
 
 export function WishlistPageClient() {
   const { wishlist, dict, locale, signedIn } = useStore();
-  const [items, setItems] = useState<ProductCardData[] | null>(null);
+  const [loaded, setItems] = useState<ProductCardData[] | null>(null);
   const key = [...wishlist].join(",");
+  const items = key ? loaded : [];
   useEffect(() => {
-    if (!key) {
-      setItems([]);
-      return;
-    }
+    if (!key) return;
     apiFetch<{ items: ProductCardData[] }>(`/api/products?locale=${locale}&ids=${encodeURIComponent(key)}`).then((r) => setItems(r.ok ? r.data.items : []));
   }, [key, locale]);
 

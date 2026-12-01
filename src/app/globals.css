@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../";
 
 /* NADISOSMAN design tokens — milk, ivory, ink, sand. */
 @theme {
@@ -97,6 +98,32 @@
 }
 @utility card {
   @apply border border-line bg-paper;
+}
+
+/* Admin panel */
+@utility a-btn {
+  @apply inline-flex h-10 items-center justify-center gap-2 rounded-md bg-ink px-4 text-sm font-medium text-ivory transition hover:bg-ink-soft disabled:opacity-50;
+}
+@utility a-btn-ghost {
+  @apply inline-flex h-10 items-center justify-center gap-2 rounded-md border border-line bg-paper px-4 text-sm transition hover:border-ink disabled:opacity-50;
+}
+@utility a-btn-danger {
+  @apply inline-flex h-10 items-center justify-center gap-2 rounded-md bg-sale px-4 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-50;
+}
+@utility a-input {
+  @apply block h-10 w-full rounded-md border border-line bg-paper px-3 text-sm outline-none focus:border-ink;
+}
+@utility a-textarea {
+  @apply block min-h-24 w-full rounded-md border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink;
+}
+@utility a-label {
+  @apply mb-1 block text-xs font-medium text-ink-soft;
+}
+@utility a-card {
+  @apply rounded-lg border border-line bg-paper p-5;
+}
+@utility a-table {
+  @apply w-full text-left text-sm [&_td]:border-t [&_td]:border-line [&_td]:px-3 [&_td]:py-2.5 [&_th]:px-3 [&_th]:py-2 [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted;
 }
 
 @media (prefers-reduced-motion: reduce) {

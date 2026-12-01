@@ -64,8 +64,14 @@ export function StoreProvider({ locale, dict, signedIn, children }: { locale: Lo
   }, [locale]);
 
   useEffect(() => {
-    void refreshCart();
-  }, [refreshCart]);
+    let alive = true;
+    apiFetch<CartView>(`/api/cart?locale=${locale}`).then((r) => {
+      if (alive && r.ok) setCart(r.data);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [locale]);
 
   // Wishlist: browser storage for guests, server for customers (guest items are transferred on sign-in).
   useEffect(() => {

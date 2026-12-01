@@ -283,6 +283,12 @@ const en: Dictionary = {
     rights: "All rights reserved.",
     writeTelegram: "Message us on Telegram",
   },
+  consent: {
+    text: "We use cookies to run the cart and, with your consent, for analytics and advertising (Google Analytics, Meta Pixel).",
+    accept: "Allow all",
+    necessary: "Necessary only",
+    more: "Learn more",
+  },
   notFound: { title: "Page not found", text: "It may have been moved or deleted.", cta: "Go home" },
 };
 

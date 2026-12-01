@@ -45,10 +45,12 @@ export function CheckoutForm({ countries, customer, maxRedeemPercent }: { countr
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [quote, setQuote] = useState<{ available: boolean; cost?: number; etaMinDays?: number; etaMaxDays?: number } | null>(null);
+  const [fetchedQuote, setQuote] = useState<{ available: boolean; cost?: number; etaMinDays?: number; etaMaxDays?: number } | null>(null);
 
   const country = countries.find((c) => c.code === f.country);
   const goods = cart ? cart.subtotal - cart.discount : 0;
+  const quoteNeeded = Boolean(f.country && !(country?.regions.length && !f.region));
+  const quote = quoteNeeded ? fetchedQuote : null;
 
   useEffect(() => {
     if (cart && cart.lines.length) track("InitiateCheckout", { items: cart.lines.map((l) => ({ id: l.variantSku, name: l.name, price: l.unitPrice, quantity: l.quantity })) });
@@ -56,10 +58,7 @@ export function CheckoutForm({ countries, customer, maxRedeemPercent }: { countr
   }, [Boolean(cart)]);
 
   useEffect(() => {
-    if (!f.country || (country?.regions.length && !f.region)) {
-      setQuote(null);
-      return;
-    }
+    if (!quoteNeeded) return;
     const ctrl = new AbortController();
     const t = setTimeout(() => {
       fetch(`/api/shipping?country=${f.country}&region=${encodeURIComponent(f.region || "-")}&amount=${goods}`, { signal: ctrl.signal })
@@ -71,7 +70,7 @@ export function CheckoutForm({ countries, customer, maxRedeemPercent }: { countr
       clearTimeout(t);
       ctrl.abort();
     };
-  }, [f.country, f.region, goods, country]);
+  }, [f.country, f.region, goods, quoteNeeded]);
 
   const bonus = useMemo(() => (useBonus && customer ? maxRedeemableBonus(customer.bonusBalance, goods, maxRedeemPercent) : 0), [useBonus, customer, goods, maxRedeemPercent]);
 
@@ -141,6 +140,8 @@ export function CheckoutForm({ countries, customer, maxRedeemPercent }: { countr
       return;
     }
     // Full navigation: avoids flashing the (now empty) cart and reloads header state.
+    // Full navigation on purpose: a client transition re-rendered the now-empty checkout before leaving it.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign(`/${locale}/order/${r.data.token}?placed=1`);
   }
 

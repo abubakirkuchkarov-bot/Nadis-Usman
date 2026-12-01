@@ -283,6 +283,12 @@ const uz: Dictionary = {
     rights: "Barcha huquqlar himoyalangan.",
     writeTelegram: "Telegramda yozish",
   },
+  consent: {
+    text: "Biz savat ishlashi uchun cookie fayllardan, roziligingiz bilan esa tahlil va reklama uchun (Google Analytics, Meta Pixel) foydalanamiz.",
+    accept: "Hammasiga ruxsat",
+    necessary: "Faqat zarurlari",
+    more: "Batafsil",
+  },
   notFound: { title: "Sahifa topilmadi", text: "Ehtimol, u ko‘chirilgan yoki o‘chirilgan.", cta: "Bosh sahifaga" },
 };
 

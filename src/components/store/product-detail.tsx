@@ -46,15 +46,14 @@ export function ProductDetail({ data }: { data: PdpData }) {
     track("ViewContent", { items: [{ id: data.sku, name: data.name, price: data.price }] });
   }, [data.sku, data.name, data.price]);
 
-  useEffect(() => {
-    const s = new URLSearchParams(sp.toString());
-    if (color) s.set("color", color);
-    if (size) s.set("size", size);
-    else s.delete("size");
-    const next = `${pathname}?${s}`;
-    if (next !== `${pathname}?${sp}`) router.replace(next, { scroll: false });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [color, size]);
+  // Written on user choice only (not on mount), so the server HTML and hydration see the same URL.
+  function syncUrl(nextColor: string | undefined, nextSize: string | undefined) {
+    const q = new URLSearchParams(sp.toString());
+    if (nextColor) q.set("color", nextColor);
+    if (nextSize) q.set("size", nextSize);
+    else q.delete("size");
+    router.replace(`${pathname}?${q}`, { scroll: false });
+  }
 
   const variant = data.variants.find((v) => v.color === color && v.size === size);
   const colorObj = data.colors.find((c) => c.code === color);
@@ -64,7 +63,12 @@ export function ProductDetail({ data }: { data: PdpData }) {
     const list = forColor.length ? [...forColor, ...general] : data.images;
     return list.length ? list : [];
   }, [data.images, colorObj]);
-  useEffect(() => setActive(0), [color]);
+  // Reset the gallery to the first photo when the colour changes (state adjusted during render, no effect needed).
+  const [galleryColor, setGalleryColor] = useState(color);
+  if (galleryColor !== color) {
+    setGalleryColor(color);
+    setActive(0);
+  }
 
   const stockFor = (sizeCode: string) => data.variants.find((v) => v.color === color && v.size === sizeCode)?.stock ?? -1;
   const price = variant?.price ?? data.price;
@@ -164,6 +168,7 @@ export function ProductDetail({ data }: { data: PdpData }) {
                     title={c.name}
                     onClick={() => {
                       setColor(c.code);
+                      syncUrl(c.code, size);
                       setQty(1);
                     }}
                     className={`relative size-11 rounded-full border p-1 transition ${c.code === color ? "border-ink" : "border-line hover:border-ink-soft"} ${anyStock ? "" : "opacity-40"}`}
@@ -192,6 +197,7 @@ export function ProductDetail({ data }: { data: PdpData }) {
                   title={disabled ? dict.common.outOfStock : undefined}
                   onClick={() => {
                     setSize(s.code);
+                    syncUrl(color, s.code);
                     setNeedSize(false);
                     setQty(1);
                   }}

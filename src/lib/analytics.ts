@@ -1,7 +1,7 @@
 "use client";
 
 type Item = { id: string; name: string; price: number; quantity?: number; variant?: string };
-type EventName = "ViewContent" | "AddToCart" | "InitiateCheckout" | "Purchase" | "AddToWishlist" | "Search";
+type EventName = "ViewContent" | "AddToCart" | "InitiateCheckout" | "Purchase" | "AddToWishlist" | "Search" | "Lead";
 
 declare global {
   interface Window {
@@ -17,6 +17,7 @@ const GA_MAP: Record<EventName, string> = {
   Purchase: "purchase",
   AddToWishlist: "add_to_wishlist",
   Search: "search",
+  Lead: "generate_lead",
 };
 
 /** Sends the same commerce event to Meta Pixel and GA4 (only if they are configured). */

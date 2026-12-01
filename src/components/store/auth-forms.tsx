@@ -117,6 +117,8 @@ export function LogoutButton() {
       className="btn-outline"
       onClick={async () => {
         await apiFetch("/api/account/logout", { method: "POST" });
+        // Full reload on purpose: the header, cart and wishlist must re-render with the new session cookie.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         window.location.href = `/${locale}`;
       }}
     >

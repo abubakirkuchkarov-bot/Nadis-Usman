@@ -52,7 +52,6 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
         {h?.imageUrl ? (
           <picture>
             {h.mobileImageUrl && <source media="(max-width: 767px)" srcSet={h.mobileImageUrl} />}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={h.imageUrl} alt="" fetchPriority="high" className="absolute inset-0 -z-10 size-full object-cover" />
           </picture>
         ) : (

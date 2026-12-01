@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics";
 import { useState } from "react";
 import { apiFetch, useStore } from "./store-provider";
 import { errorText } from "@/lib/i18n";
@@ -20,7 +21,10 @@ export function NewsletterForm({ dark = false }: { dark?: boolean }) {
         if (!consent) return setError(dict.errors.REQUIRED);
         setState("busy");
         const r = await apiFetch("/api/newsletter", { method: "POST", body: JSON.stringify({ email, consent: true, locale }) });
-        if (r.ok) setState("done");
+        if (r.ok) {
+          setState("done");
+          track("Lead");
+        }
         else {
           setState("idle");
           setError(r.data.error === "INVALID_INPUT" ? dict.errors.INVALID_EMAIL : errorText(dict, r.data.error));
