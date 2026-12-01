@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NADISOSMAN — интернет-магазин женской modest-одежды
 
-## Getting Started
+Магазин на трёх языках (RU / UZ / EN): каталог с вариантами «цвет × размер», корзина и избранное, гостевое оформление и личный кабинет, оплата через менеджера в Telegram (@nadisosman) и админ-панель на 18 разделов.
 
-First, run the development server:
+| | |
+|---|---|
+| Стек | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Prisma 7 + PostgreSQL |
+| Фото | sharp (WebP-копии 320/640/1080/1600), HEIC с iPhone, хранилище S3/R2 |
+| Тесты | Vitest (unit + integration на отдельной БД), Playwright (e2e, десктоп и мобильный) |
+| Хостинг | Vercel + любой PostgreSQL (Neon, Supabase и т. п.) + S3-совместимое хранилище |
+
+## Быстрый старт (разработка)
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env        # заполнить DATABASE_URL, SESSION_SECRET, OWNER_* …
+npm run db:migrate          # создать таблицы
+npm run db:seed             # категории, цвета, размеры, доставка, тексты страниц, владелец
+npm run seed:demo           # (необязательно) 11 демо-товаров с префиксом NDS-DEMO-
+npm run dev                 # http://localhost:3000, админка: /admin
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Подробно: [docs/INSTALL.md](docs/INSTALL.md).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Команды
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Команда | Что делает |
+|---|---|
+| `npm run dev` | сервер разработки |
+| `npm run build` / `npm start` | production-сборка и запуск |
+| `npm run lint` · `npm run typecheck` | ESLint · TypeScript |
+| `npm test` | unit + integration тесты (нужна `TEST_DATABASE_URL`, база очищается) |
+| `npm run test:e2e` | Playwright e2e против `http://localhost:3000` (создаёт реальные заказы в dev-БД) |
+| `npm run db:migrate` | применить миграции |
+| `npm run db:seed` | базовые справочники и владелец (повторный запуск безопасен) |
+| `npm run seed:demo` / `npm run seed:demo -- --remove` | добавить / удалить демо-товары |
 
-## Learn More
+## Документация
 
-To learn more about Next.js, take a look at the following resources:
+- [docs/INSTALL.md](docs/INSTALL.md) — установка и запуск локально
+- [docs/DATABASE.md](docs/DATABASE.md) — база данных, миграции, резервные копии
+- [docs/DEPLOY.md](docs/DEPLOY.md) — GitHub + Vercel, переменные окружения, Telegram-бот, расписания
+- [docs/PRODUCTS.md](docs/PRODUCTS.md) — как добавлять товары, фото, остатки, импорт Excel/CSV
+- [docs/ADMIN.md](docs/ADMIN.md) — роли, разделы админки, подтверждение оплаты
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Как устроены заказ и оплата
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Покупатель оформляет заказ (гостем или из кабинета). Сервер в одной транзакции выдаёт номер `NDS-2026-00125`, проверяет и списывает остатки (минус невозможен), применяет промокод и бонусы.
+2. Заказ получает статус **«Ожидает оплаты»**, товар резервируется на 48 ч (настраивается).
+3. На странице заказа кнопка открывает чат с @nadisosman с готовым текстом: номер, товары, артикулы, сумма. Адрес и телефон в ссылку не попадают. Сообщение отправляет сам покупатель — сайт не делает вид, что отправил его.
+4. Менеджер проверяет поступление денег и в админке ставит **«Оплата подтверждена»**: способ оплаты и фактическую сумму указать обязательно. Это могут сделать только роли с правом `payments.confirm` (владелец, менеджер).
+5. Неоплаченные заказы автоматически отменяются по расписанию, товар возвращается на склад.
 
-## Deploy on Vercel
+## Безопасность
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Секреты хранятся только в переменных окружения; `.env` в git не попадает.
+- Пароли хешируются (bcrypt). Сессии хранятся в БД как sha256-хеш токена, cookie `httpOnly`.
+- Права проверяются на сервере в каждом действии админки. Все изменения пишутся в журнал действий.
+- Мутирующие API принимают запросы только с того же origin (защита от CSRF). Входы, регистрация и формы ограничены по частоте.
+- При загрузке файлы проверяются по сигнатуре (magic bytes). SVG запрещён. В CSV-экспорте формулы нейтрализуются.
+- Данные карт магазин не принимает и не хранит.
