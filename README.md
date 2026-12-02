@@ -1,11 +1,11 @@
 # NADISOSMAN — интернет-магазин женской modest-одежды
 
-Магазин на трёх языках (RU / UZ / EN): каталог с вариантами «цвет × размер», корзина и избранное, гостевое оформление и личный кабинет, оплата через менеджера в Telegram (@nadisosman) и админ-панель на 18 разделов.
+Магазин на трёх языках (RU / UZ / EN): каталог с вариантами «цвет × размер», корзина и избранное, гостевое оформление и личный кабинет, оплата через менеджера в Telegram (@nadisosman) и админ-панель на 18 разделов плюс «Фотостудия» для массовой расстановки фото.
 
 | | |
 |---|---|
 | Стек | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Prisma 7 + PostgreSQL |
-| Фото | sharp (WebP-копии 320/640/1080/1600), HEIC с iPhone, хранилище S3/R2 |
+| Фото | sharp (WebP-копии 320/640/1080/1600), HEIC с iPhone, хранилище S3/R2, фотостудия с расстановкой по названиям файлов |
 | Тесты | Vitest (unit + integration на отдельной БД), Playwright (e2e, десктоп и мобильный) |
 | Хостинг | Vercel + любой PostgreSQL (Neon, Supabase и т. п.) + S3-совместимое хранилище |
 
@@ -40,7 +40,7 @@ npm run dev                 # http://localhost:3000, админка: /admin
 - [docs/INSTALL.md](docs/INSTALL.md) — установка и запуск локально
 - [docs/DATABASE.md](docs/DATABASE.md) — база данных, миграции, резервные копии
 - [docs/DEPLOY.md](docs/DEPLOY.md) — GitHub + Vercel, переменные окружения, Telegram-бот, расписания
-- [docs/PRODUCTS.md](docs/PRODUCTS.md) — как добавлять товары, фото, остатки, импорт Excel/CSV
+- [docs/PRODUCTS.md](docs/PRODUCTS.md) — как добавлять товары, фото (в том числе через Фотостудию), остатки, импорт Excel/CSV
 - [docs/ADMIN.md](docs/ADMIN.md) — роли, разделы админки, подтверждение оплаты
 
 ## Как устроены заказ и оплата

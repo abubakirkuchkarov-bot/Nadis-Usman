@@ -756,3 +756,22 @@ model RateLimit {
   count   Int
   resetAt DateTime
 }
+
+/// Photo studio inbox: photos uploaded in bulk that are not yet placed on a product.
+/// Placing an item turns it into a ProductImage (the stored original is reused, not copied).
+model PhotoInboxItem {
+  id           String      @id @default(cuid())
+  originalKey  String
+  originalName String      @default("")
+  mimeType     String      @default("")
+  sizeBytes    Int         @default(0)
+  previewKey   String? // small WebP for the inbox grid
+  width        Int?
+  height       Int?
+  status       ImageStatus @default(PROCESSING)
+  error        String?
+  uploadedById String?
+  createdAt    DateTime    @default(now())
+
+  @@index([createdAt])
+}

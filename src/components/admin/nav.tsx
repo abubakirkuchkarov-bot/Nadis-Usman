@@ -9,6 +9,7 @@ const ITEMS: { href: string; label: string; perm: string }[] = [
   { href: "/admin/orders", label: "Заказы", perm: "orders.view" },
   { href: "/admin/payments", label: "Платежи", perm: "payments.view" },
   { href: "/admin/products", label: "Товары", perm: "products.view" },
+  { href: "/admin/photos", label: "Фотостудия", perm: "products.edit" },
   { href: "/admin/categories", label: "Категории", perm: "categories.edit" },
   { href: "/admin/inventory", label: "Склад", perm: "inventory.view" },
   { href: "/admin/customers", label: "Клиенты (CRM)", perm: "customers.view" },

@@ -38,6 +38,38 @@ export type ProcessedImage = {
  * auto-rotated by EXIF, colour-converted to sRGB, metadata stripped, WebP at
  * several widths (never upscaled) plus a tiny blurred placeholder.
  */
+/**
+ * Small WebP preview for the photo studio inbox. Applies the same checks as
+ * processImage (decodable, not too small) so broken files are flagged before placement.
+ */
+export async function makePreview(input: Buffer, mime: string, previewWidth = 320): Promise<{ buffer: Buffer; width: number; height: number }> {
+  let buf = input;
+  if (mime === "image/heic" || mime === "image/heif") {
+    try {
+      buf = await heicToJpeg(input);
+    } catch {
+      throw new ImageError("CORRUPT_IMAGE");
+    }
+  }
+  try {
+    const meta = await sharp(buf).metadata();
+    const rotated = (meta.orientation ?? 1) >= 5;
+    const width = (rotated ? meta.height : meta.width) ?? 0;
+    const height = (rotated ? meta.width : meta.height) ?? 0;
+    if (width < 200 || height < 200) throw new ImageError("IMAGE_TOO_SMALL");
+    const out = await sharp(buf, { failOn: "error", limitInputPixels: 300_000_000, animated: false })
+      .rotate()
+      .toColorspace("srgb")
+      .resize({ width: previewWidth, withoutEnlargement: true })
+      .webp({ quality: 70 })
+      .toBuffer();
+    return { buffer: out, width, height };
+  } catch (e) {
+    if (e instanceof ImageError) throw e;
+    throw new ImageError("CORRUPT_IMAGE");
+  }
+}
+
 export async function processImage(input: Buffer, mime: string): Promise<ProcessedImage> {
   let buf = input;
   if (mime === "image/heic" || mime === "image/heif") {

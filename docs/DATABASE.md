@@ -6,7 +6,7 @@ PostgreSQL + Prisma 7. Схема находится в `prisma/schema.prisma`, 
 
 | Группа | Таблицы |
 |---|---|
-| Каталог | `Category` (дерево), `Product` (SKU, RU/UZ/EN), `ProductVariant` (цвет × размер, свой SKU и остаток), `Color`, `Size`, `ProductImage`, `Collection`, `ProductRecommendation` |
+| Каталог | `Category` (дерево), `Product` (SKU, RU/UZ/EN), `ProductVariant` (цвет × размер, свой SKU и остаток), `Color`, `Size`, `ProductImage`, `PhotoInboxItem` (фото в Фотостудии, ещё не расставленные), `Collection`, `ProductRecommendation` |
 | Склад | `InventoryMovement` — каждое изменение остатка с причиной, автором и остатком после |
 | Заказы | `Order` (снимок адреса, цен, UTM), `OrderItem` (снимок товара), `OrderStatusHistory`, `OrderCounter` (нумерация), `Payment` |
 | Клиенты | `Customer` (гость или аккаунт, объединение по телефону), `Address`, `CustomerInteraction`, `CustomerSession`, `WishlistItem`, `Cart` |
