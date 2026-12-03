@@ -1,3 +1,4 @@
+import { tk } from "@/lib/admin-i18n";
 import "server-only";
 import ExcelJS from "exceljs";
 import { prisma } from "./db";
@@ -192,7 +193,7 @@ export async function importRows(rows: Row[], staffId: string, includeCost: bool
           report.variantsCreated++;
         }
         if (v.stock !== null && v.stock !== variant.stock) {
-          await changeStock(tx, { variantId: variant.id, delta: v.stock - variant.stock, reason: "IMPORT", staffId, note: "Импорт файла" });
+          await changeStock(tx, { variantId: variant.id, delta: v.stock - variant.stock, reason: "IMPORT", staffId, note: tk("Импорт файла") });
           report.stockChanged++;
           if (variant.stock === 0) report.restocked.push(variant.id);
         }

@@ -1,5 +1,6 @@
 "use server";
 
+import { tk } from "@/lib/admin-i18n";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { adminAction, zf } from "@/server/admin-action";
@@ -18,16 +19,16 @@ const safeUrl = (u: string) => !u || u.startsWith("/") || /^https:\/\//.test(u);
 
 export const saveBanner = adminAction("banners.edit", schema, async (i) => {
   const { id, ...data } = i as z.output<typeof schema> & Record<string, string>;
-  for (const k of ["href", "imageUrl", "mobileImageUrl"] as const) if (!safeUrl(data[k])) throw new AppError("Ссылки: относительные (/ru/sale) или https://", 422);
-  if (data.placement === "HERO" && !data.imageUrl) throw new AppError("Для главного баннера нужно изображение", 422);
+  for (const k of ["href", "imageUrl", "mobileImageUrl"] as const) if (!safeUrl(data[k])) throw new AppError(tk("Ссылки: относительные (/ru/sale) или https://"), 422);
+  if (data.placement === "HERO" && !data.imageUrl) throw new AppError(tk("Для главного баннера нужно изображение"), 422);
   if (id) await prisma.banner.update({ where: { id }, data });
   else await prisma.banner.create({ data });
   revalidatePath("/", "layout");
-  return { ok: true, message: id ? "Сохранено" : "Баннер создан" };
+  return { ok: true, message: id ? tk("Сохранено") : tk("Баннер создан") };
 }, { action: "banner.save", entity: "Banner" });
 
 export const deleteBanner = adminAction("banners.edit", z.object({ id: z.string() }), async (i) => {
   await prisma.banner.delete({ where: { id: i.id } });
   revalidatePath("/", "layout");
-  return { ok: true, message: "Удалено" };
+  return { ok: true, message: tk("Удалено") };
 }, { action: "banner.delete", entity: "Banner" });

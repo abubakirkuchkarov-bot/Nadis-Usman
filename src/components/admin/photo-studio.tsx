@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { UPLOAD_ERR, json, xhr } from "./upload-client";
+import { useT } from "./lang";
 
 type Item = { id: string; name: string; status: "PROCESSING" | "READY" | "FAILED"; error: string | null; preview: string | null; sizeBytes: number };
 type Suggestion = { itemId: string; productId: string; colorId: string | null; reason: string; source: string };
@@ -11,6 +12,7 @@ type Upload = { key: string; name: string; progress: number; error?: string };
 type Notice = { kind: "ok" | "err"; text: string; productId?: string };
 
 export function PhotoStudio({ maxMb, initial }: { maxMb: number; initial: { items: Item[]; suggestions: Suggestion[]; products: Product[] } }) {
+  const t = useT();
   const [items, setItems] = useState<Item[]>(initial.items);
   const [suggestions, setSuggestions] = useState<Suggestion[]>(initial.suggestions);
   const [products, setProducts] = useState<Product[]>(initial.products);
@@ -37,8 +39,8 @@ export function PhotoStudio({ maxMb, initial }: { maxMb: number; initial: { item
   // Refresh while previews are being generated.
   useEffect(() => {
     if (!items.some((i) => i.status === "PROCESSING")) return;
-    const t = setTimeout(() => load().catch(() => {}), 1500);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => load().catch(() => {}), 1500);
+    return () => clearTimeout(timer);
   }, [items, load]);
 
   const productById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
@@ -52,7 +54,7 @@ export function PhotoStudio({ maxMb, initial }: { maxMb: number; initial: { item
     const key = `${file.name}-${file.size}-${Math.random()}`;
     setUploads((u) => [...u, { key, name: file.name, progress: 0 }]);
     try {
-      if (file.size > maxMb * 1024 * 1024) throw new Error(`${UPLOAD_ERR.FILE_TOO_LARGE} (макс. ${maxMb} МБ)`);
+      if (file.size > maxMb * 1024 * 1024) throw new Error(t("Файл слишком большой (макс. {n} МБ)", { n: maxMb }));
       const pre = await json("/api/admin/photos/presign", "POST", { name: file.name, type: file.type, size: file.size });
       let res: { id: string };
       if (pre.mode === "s3") {
@@ -93,10 +95,10 @@ export function PhotoStudio({ maxMb, initial }: { maxMb: number; initial: { item
         const left = ids.length - r.placed;
         setNotice({
           kind: "ok",
-          text: `Загружено: ${ids.length}. Расставлено по названиям: ${r.placed}${r.placed ? ` (товаров: ${r.products})` : ""}. Ждут ручной расстановки: ${left}.`,
+          text: t("Загружено: {n}. Расставлено по названиям: {placed} (товаров: {products}). Ждут ручной расстановки: {left}.", { n: ids.length, placed: r.placed, products: r.products, left }),
         });
       } else if (ids.length) {
-        setNotice({ kind: "ok", text: `Загружено: ${ids.length}. Выберите фото ниже и укажите, к какому товару они относятся.` });
+        setNotice({ kind: "ok", text: t("Загружено: {n}. Выберите фото ниже и укажите, к какому товару они относятся.", { n: ids.length }) });
       }
       await load();
     } catch (e) {
@@ -122,14 +124,14 @@ export function PhotoStudio({ maxMb, initial }: { maxMb: number; initial: { item
   }
 
   async function placeSelected() {
-    if (!product) return setNotice({ kind: "err", text: "Выберите товар из списка" });
+    if (!product) return setNotice({ kind: "err", text: t("Выберите товар из списка") });
     const ordered = items.filter((i) => selected.has(i.id));
     setBusy(true);
     try {
       const r = await json("/api/admin/photos/apply", "POST", {
         placements: ordered.map((i, n) => ({ itemId: i.id, productId: product.id, colorId: colorId || null, makePrimary: makePrimary && n === 0 })),
       });
-      setNotice({ kind: "ok", text: `Поставлено ${r.placed} фото → ${product.sku}. Копии для сайта готовятся несколько секунд.`, productId: product.id });
+      setNotice({ kind: "ok", text: t("Поставлено {n} фото → {sku}. Копии для сайта готовятся несколько секунд.", { n: r.placed, sku: product.sku }), productId: product.id });
       setSelected(new Set());
       setMakePrimary(false);
       await load();
@@ -144,7 +146,7 @@ export function PhotoStudio({ maxMb, initial }: { maxMb: number; initial: { item
     setBusy(true);
     try {
       const r = await json("/api/admin/photos/auto", "POST", {});
-      setNotice({ kind: "ok", text: r.placed ? `Расставлено по названиям: ${r.placed} фото (товаров: ${r.products}).` : "Подходящих названий не найдено." });
+      setNotice({ kind: "ok", text: r.placed ? t("Расставлено по названиям: {n} фото (товаров: {products}).", { n: r.placed, products: r.products }) : t("Подходящих названий не найдено.") });
       await load();
     } catch (e) {
       setNotice({ kind: "err", text: (e as Error).message });
@@ -154,7 +156,7 @@ export function PhotoStudio({ maxMb, initial }: { maxMb: number; initial: { item
   }
 
   async function removeSelected() {
-    if (!confirm(`Удалить ${selected.size} фото из папки? Файлы будут удалены.`)) return;
+    if (!confirm(t("Удалить {n} фото из папки? Файлы будут удалены.", { n: selected.size }))) return;
     setBusy(true);
     try {
       await json("/api/admin/photos", "DELETE", { ids: [...selected] });
@@ -172,7 +174,7 @@ export function PhotoStudio({ maxMb, initial }: { maxMb: number; initial: { item
   return (
     <div className="space-y-6">
       <section
-        className={`a-card border-2 border-dashed text-center transition ${drag ? "border-ink bg-milk" : "border-line"}`}
+        className={`a-card border-dashed py-12 text-center transition ${drag ? "border-ink bg-milk" : "border-sand-dark/60"}`}
         onDragOver={(e) => {
           e.preventDefault();
           setDrag(true);
@@ -185,15 +187,15 @@ export function PhotoStudio({ maxMb, initial }: { maxMb: number; initial: { item
         }}
         data-testid="photo-dropzone"
       >
-        <p className="font-display text-2xl">Перетащите сюда фото съёмки</p>
-        <p className="mt-1 text-sm text-muted">Можно сразу всю папку: JPG, PNG, WEBP, HEIC, AVIF, до {maxMb} МБ каждое.</p>
+        <p className="font-display text-[28px] font-light">{t("Перетащите сюда фото съёмки")}</p>
+        <p className="mt-2 text-sm text-muted">{t("Можно сразу всю папку: JPG, PNG, WEBP, HEIC, AVIF, до {n} МБ каждое.", { n: maxMb })}</p>
         <div className="mt-4 flex flex-wrap items-center justify-center gap-4">
           <button type="button" className="a-btn" onClick={() => input.current?.click()} disabled={busy}>
-            Выбрать файлы
+            {t("Выбрать файлы")}
           </button>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
-            Сразу расставить по названиям файлов
+            <input type="checkbox" className="size-4 accent-ink" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
+            {t("Сразу расставить по названиям файлов")}
           </label>
         </div>
         <input
@@ -209,7 +211,7 @@ export function PhotoStudio({ maxMb, initial }: { maxMb: number; initial: { item
           }}
         />
         <p className="mx-auto mt-4 max-w-2xl text-xs text-muted">
-          Как назвать файл, чтобы он встал сам: <code>артикул-цвет-номер</code>, например <code>NDS-DR-001-BLK-1.jpg</code>. Без цвета (<code>NDS-DR-001-2.jpg</code>) фото попадёт в «Все цвета». Файлы с другими названиями (<code>IMG_1234.HEIC</code>) останутся ниже — расставите их в пару кликов.
+          {t("Как назвать файл, чтобы он встал сам: артикул-цвет-номер, например NDS-DR-001-BLK-1.jpg. Без цвета (NDS-DR-001-2.jpg) фото попадёт в «Все цвета». Файлы с другими названиями (IMG_1234.HEIC) останутся ниже — расставите их в пару кликов.")}
         </p>
         {uploads.length > 0 && (
           <ul className="mx-auto mt-4 max-w-xl space-y-1 text-left text-xs">
@@ -217,9 +219,9 @@ export function PhotoStudio({ maxMb, initial }: { maxMb: number; initial: { item
               <li key={u.key} className="flex items-center gap-2">
                 <span className="w-48 truncate">{u.name}</span>
                 {u.error ? (
-                  <span className="text-sale">{u.error}</span>
+                  <span className="text-sale">{t(u.error)}</span>
                 ) : (
-                  <span className="h-1.5 flex-1 overflow-hidden rounded bg-line">
+                  <span className="h-px flex-1 overflow-hidden bg-line">
                     <span className="block h-full bg-ink transition-all" style={{ width: `${u.progress}%` }} />
                   </span>
                 )}
@@ -230,13 +232,13 @@ export function PhotoStudio({ maxMb, initial }: { maxMb: number; initial: { item
       </section>
 
       {notice && (
-        <p role="status" className={`rounded-md px-4 py-3 text-sm ${notice.kind === "ok" ? "bg-milk" : "bg-sale/10 text-sale"}`} data-testid="photo-notice">
-          {notice.text}
+        <p role="status" className={`border px-4 py-3 text-sm ${notice.kind === "ok" ? "border-line bg-milk" : "border-sale/30 bg-sale/5 text-sale"}`} data-testid="photo-notice">
+          {t(notice.text)}
           {notice.productId && (
             <>
               {" "}
               <Link className="underline" href={`/admin/products/${notice.productId}`}>
-                Открыть товар
+                {t("Открыть товар")}
               </Link>
             </>
           )}
@@ -245,31 +247,31 @@ export function PhotoStudio({ maxMb, initial }: { maxMb: number; initial: { item
 
       <section className="a-card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-xl">Ждут расстановки ({items.length})</h2>
+          <h2 className="a-h2">{t("Ждут расстановки")} <span className="text-muted">· {items.length}</span></h2>
           <div className="flex flex-wrap gap-2">
             {suggestedCount > 0 && (
               <button type="button" className="a-btn" onClick={autoAll} disabled={busy}>
-                Расставить по названиям ({suggestedCount})
+                {t("Расставить по названиям ({n})", { n: suggestedCount })}
               </button>
             )}
             {items.length > 0 && (
               <button type="button" className="a-btn-ghost" onClick={() => setSelected(selected.size ? new Set() : new Set(items.filter((i) => i.status !== "FAILED").map((i) => i.id)))}>
-                {selected.size ? "Снять выбор" : "Выбрать все"}
+                {selected.size ? t("Снять выбор") : t("Выбрать все")}
               </button>
             )}
             {selected.size > 0 && (
               <button type="button" className="a-btn-danger" onClick={removeSelected} disabled={busy}>
-                Удалить ({selected.size})
+                {t("Удалить ({n})", { n: selected.size })}
               </button>
             )}
           </div>
         </div>
 
         {items.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted">Папка пуста — все фото расставлены.</p>
+          <p className="py-8 text-center text-sm text-muted">{t("Папка пуста — все фото расставлены.")}</p>
         ) : (
           <>
-            <p className="mb-3 text-xs text-muted">Нажмите на фото, чтобы выбрать. Shift + клик выбирает подряд. Порядок на сайте — как здесь, слева направо.</p>
+            <p className="mb-3 text-xs text-muted">{t("Нажмите на фото, чтобы выбрать. Shift + клик выбирает подряд. Порядок на сайте — как здесь, слева направо.")}</p>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6" data-testid="photo-grid">
               {items.map((it) => {
                 const s = suggestionFor.get(it.id);
@@ -281,7 +283,7 @@ export function PhotoStudio({ maxMb, initial }: { maxMb: number; initial: { item
                     <button
                       type="button"
                       onClick={(e) => it.status !== "FAILED" && toggle(it.id, e.shiftKey)}
-                      className={`block w-full overflow-hidden rounded-md border-2 text-left ${isSel ? "border-ink" : "border-transparent"} ${it.status === "FAILED" ? "cursor-not-allowed opacity-60" : ""}`}
+                      className={`block w-full overflow-hidden border text-left ${isSel ? "border-ink" : "border-transparent"} ${it.status === "FAILED" ? "cursor-not-allowed opacity-60" : ""}`}
                       aria-pressed={isSel}
                       data-testid="photo-item"
                     >
@@ -290,7 +292,7 @@ export function PhotoStudio({ maxMb, initial }: { maxMb: number; initial: { item
                           <img src={it.preview} alt={it.name} className="size-full object-cover" />
                         ) : (
                           <span className="grid size-full place-items-center p-2 text-center text-xs text-muted">
-                            {it.status === "FAILED" ? UPLOAD_ERR[it.error ?? ""] ?? "Ошибка" : "Обработка…"}
+                            {it.status === "FAILED" ? t(UPLOAD_ERR[it.error ?? ""] ?? "Ошибка") : t("Обработка…")}
                           </span>
                         )}
                         {isSel && <span className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-ink text-xs text-ivory">✓</span>}
@@ -307,7 +309,7 @@ export function PhotoStudio({ maxMb, initial }: { maxMb: number; initial: { item
                     </button>
                     {it.status === "FAILED" && (
                       <button type="button" className="mt-1 text-[11px] text-sale underline" onClick={() => json("/api/admin/photos", "DELETE", { ids: [it.id] }).then(load)}>
-                        Удалить
+                        {t("Удалить")}
                       </button>
                     )}
                   </li>
@@ -319,11 +321,11 @@ export function PhotoStudio({ maxMb, initial }: { maxMb: number; initial: { item
       </section>
 
       {selected.size > 0 && (
-        <section className="a-card sticky bottom-4 z-10 shadow-lg" data-testid="photo-assign">
-          <p className="mb-3 text-sm font-medium">Куда поставить выбранные фото ({selected.size})?</p>
+        <section className="a-card sticky bottom-4 z-10 shadow-[0_12px_40px_-12px_rgba(21,20,19,0.25)]" data-testid="photo-assign">
+          <p className="mb-4 font-display text-[19px]">{t("Куда поставить выбранные фото ({n})?", { n: selected.size })}</p>
           <div className="flex flex-wrap items-end gap-3">
             <label className="min-w-64 flex-[2_1_18rem]">
-              <span className="a-label">Товар (начните вводить артикул или название)</span>
+              <span className="a-label">{t("Товар (начните вводить артикул или название)")}</span>
               <input
                 className="a-input"
                 list="photo-products"
@@ -332,7 +334,7 @@ export function PhotoStudio({ maxMb, initial }: { maxMb: number; initial: { item
                   setProductText(e.target.value);
                   setColorId("");
                 }}
-                placeholder="NDS-DR-001 — Платье…"
+                placeholder={t("NDS-DR-001 — Платье…")}
                 data-testid="photo-product"
               />
               <datalist id="photo-products">
@@ -342,9 +344,9 @@ export function PhotoStudio({ maxMb, initial }: { maxMb: number; initial: { item
               </datalist>
             </label>
             <label className="min-w-40 flex-[1_1_11rem]">
-              <span className="a-label">Цвет</span>
+              <span className="a-label">{t("Цвет")}</span>
               <select className="a-input" value={colorId} onChange={(e) => setColorId(e.target.value)} disabled={!product} data-testid="photo-color">
-                <option value="">Все цвета</option>
+                <option value="">{t("Все цвета")}</option>
                 {product?.colors.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.code}
@@ -354,11 +356,11 @@ export function PhotoStudio({ maxMb, initial }: { maxMb: number; initial: { item
               </select>
             </label>
             <label className="flex h-10 items-center gap-2 whitespace-nowrap text-sm">
-              <input type="checkbox" checked={makePrimary} onChange={(e) => setMakePrimary(e.target.checked)} />
-              Первое — главное фото
+              <input type="checkbox" className="size-4 accent-ink" checked={makePrimary} onChange={(e) => setMakePrimary(e.target.checked)} />
+              {t("Первое — главное фото")}
             </label>
             <button type="button" className="a-btn" onClick={placeSelected} disabled={busy || !product} data-testid="photo-place">
-              Поставить {selected.size} фото
+              {t("Поставить {n} фото", { n: selected.size })}
             </button>
           </div>
         </section>

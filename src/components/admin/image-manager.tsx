@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AdminImage } from "@/server/media/admin-images";
 import { UPLOAD_ERR, json, xhr } from "./upload-client";
+import { useT } from "./lang";
 
 type Upload = { key: string; name: string; progress: number; error?: string };
 type Color = { id: string; name: string; hex: string };
@@ -10,6 +11,7 @@ type Color = { id: string; name: string; hex: string };
 const ERR = UPLOAD_ERR;
 
 export function ImageManager({ productId, colors, maxMb, canEdit }: { productId: string; colors: Color[]; maxMb: number; canEdit: boolean }) {
+  const t = useT();
   const [images, setImages] = useState<AdminImage[]>([]);
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [drag, setDrag] = useState(false);
@@ -38,8 +40,8 @@ export function ImageManager({ productId, colors, maxMb, canEdit }: { productId:
   // Poll while something is still being processed.
   useEffect(() => {
     if (!images.some((i) => i.status === "PROCESSING")) return;
-    const t = setTimeout(() => load().catch(() => {}), 1500);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => load().catch(() => {}), 1500);
+    return () => clearTimeout(timer);
   }, [images, load]);
 
   const setUp = (key: string, patch: Partial<Upload>) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, ...patch } : x)));
@@ -48,7 +50,7 @@ export function ImageManager({ productId, colors, maxMb, canEdit }: { productId:
     const key = `${file.name}-${file.size}-${Math.random()}`;
     setUploads((u) => [...u, { key, name: file.name, progress: 0 }]);
     try {
-      if (file.size > maxMb * 1024 * 1024) throw new Error(`${ERR.FILE_TOO_LARGE} (макс. ${maxMb} МБ)`);
+      if (file.size > maxMb * 1024 * 1024) throw new Error(t("Файл слишком большой (макс. {n} МБ)", { n: maxMb }));
       const pre = await json(`/api/admin/products/${productId}/images/presign`, "POST", { name: file.name, type: file.type, size: file.size });
       let res: { id: string };
       if (pre.mode === "s3") {
@@ -102,7 +104,7 @@ export function ImageManager({ productId, colors, maxMb, canEdit }: { productId:
   }
 
   async function remove(id: string) {
-    if (!confirm("Удалить фото? Оригинал и все размеры будут удалены.")) return;
+    if (!confirm(t("Удалить фото? Оригинал и все размеры будут удалены."))) return;
     try {
       await json(`/api/admin/images/${id}`, "DELETE");
       await load();
@@ -145,9 +147,9 @@ export function ImageManager({ productId, colors, maxMb, canEdit }: { productId:
         <>
           <div className="mb-3 flex flex-wrap items-end gap-3">
             <label className="block">
-              <span className="a-label">Цвет для новых фото</span>
+              <span className="a-label">{t("Цвет для новых фото")}</span>
               <select value={colorForNew} onChange={(e) => setColorForNew(e.target.value)} className="a-input w-56">
-                <option value="">Все цвета</option>
+                <option value="">{t("Все цвета")}</option>
                 {colors.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </label>
@@ -156,11 +158,11 @@ export function ImageManager({ productId, colors, maxMb, canEdit }: { productId:
             onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDrag(true); } }}
             onDragLeave={() => setDrag(false)}
             onDrop={(e) => { if (!e.dataTransfer.files.length) return; e.preventDefault(); setDrag(false); handleFiles(e.dataTransfer.files); }}
-            className={`grid place-items-center rounded-lg border-2 border-dashed p-8 text-center transition ${drag ? "border-ink bg-ivory" : "border-line"}`}
+            className={`grid place-items-center border border-dashed p-10 text-center transition ${drag ? "border-ink bg-ivory" : "border-line"}`}
           >
-            <p className="text-sm">Перетащите фото сюда (можно сразу несколько)</p>
-            <p className="mt-1 text-xs text-muted">JPG, PNG, WEBP, HEIC (iPhone), AVIF · до {maxMb} МБ · оригинал сохраняется, на сайт идут сжатые WebP</p>
-            <button type="button" className="a-btn-ghost mt-3" onClick={() => { replaceTarget.current = null; input.current?.click(); }}>Выбрать файлы</button>
+            <p className="font-display text-[19px]">{t("Перетащите фото сюда (можно сразу несколько)")}</p>
+            <p className="mt-2 text-xs text-muted">{t("JPG, PNG, WEBP, HEIC (iPhone), AVIF · до {n} МБ · оригинал сохраняется, на сайт идут сжатые WebP", { n: maxMb })}</p>
+            <button type="button" className="a-btn-ghost mt-4" onClick={() => { replaceTarget.current = null; input.current?.click(); }}>{t("Выбрать файлы")}</button>
             <input
               ref={input}
               type="file"
@@ -177,17 +179,17 @@ export function ImageManager({ productId, colors, maxMb, canEdit }: { productId:
         <ul className="mt-3 space-y-2">
           {uploads.map((u) => (
             <li key={u.key} className="text-sm">
-              <div className="flex justify-between gap-3"><span className="truncate">{u.name}</span><span className={u.error ? "text-sale" : "text-muted"}>{u.error ?? `${u.progress}%`}</span></div>
-              {!u.error && <div className="mt-1 h-1.5 rounded bg-line"><div className="h-full rounded bg-ink transition-all" style={{ width: `${u.progress}%` }} /></div>}
-              {u.error && <button type="button" className="text-xs underline" onClick={() => setUploads((x) => x.filter((y) => y.key !== u.key))}>Скрыть</button>}
+              <div className="flex justify-between gap-3"><span className="truncate">{u.name}</span><span className={u.error ? "text-sale" : "text-muted"}>{u.error ? t(u.error) : `${u.progress}%`}</span></div>
+              {!u.error && <div className="mt-1 h-px bg-line"><div className="h-full bg-ink transition-all" style={{ width: `${u.progress}%` }} /></div>}
+              {u.error && <button type="button" className="text-xs underline" onClick={() => setUploads((x) => x.filter((y) => y.key !== u.key))}>{t("Скрыть")}</button>}
             </li>
           ))}
         </ul>
       )}
-      {msg && <p className="mt-3 text-sm text-sale" role="alert">{msg}</p>}
+      {msg && <p className="mt-3 text-sm text-sale" role="alert">{t(msg)}</p>}
 
       {images.length === 0 ? (
-        <p className="mt-4 text-sm text-muted">Фото пока нет. Без фото товар показывается с заглушкой.</p>
+        <p className="mt-4 text-sm text-muted">{t("Фото пока нет. Без фото товар показывается с заглушкой.")}</p>
       ) : (
         <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
           {images.map((img, n) => (
@@ -197,41 +199,41 @@ export function ImageManager({ productId, colors, maxMb, canEdit }: { productId:
               onDragStart={() => setDragId(img.id)}
               onDragOver={(e) => { if (dragId) e.preventDefault(); }}
               onDrop={(e) => { if (dragId) { e.preventDefault(); dropOn(img.id); } }}
-              className={`rounded-lg border bg-paper p-2 ${img.isPrimary ? "border-ink" : "border-line"} ${dragId === img.id ? "opacity-50" : ""}`}
+              className={`border bg-paper p-2 ${img.isPrimary ? "border-ink" : "border-line"} ${dragId === img.id ? "opacity-50" : ""}`}
             >
-              <div className="relative aspect-[3/4] overflow-hidden rounded bg-line">
+              <div className="relative aspect-[3/4] overflow-hidden bg-milk">
                 {img.thumb ? (
                   <img src={img.thumb} alt={img.altRu} className="size-full object-cover" />
                 ) : (
                   <div className="grid size-full place-items-center p-2 text-center text-xs text-muted">
-                    {img.status === "PROCESSING" ? "Обработка…" : ERR[img.error ?? ""] ?? img.error ?? "Ошибка"}
+                    {img.status === "PROCESSING" ? t("Обработка…") : t(ERR[img.error ?? ""] ?? img.error ?? "Ошибка")}
                   </div>
                 )}
-                {img.isPrimary && <span className="absolute left-1 top-1 rounded bg-ink px-1.5 py-0.5 text-[10px] text-ivory">Главное</span>}
-                <span className="absolute right-1 top-1 rounded bg-paper/90 px-1.5 text-[10px]">{n + 1}</span>
+                {img.isPrimary && <span className="absolute left-1 top-1 bg-ink px-1.5 py-0.5 text-[9.5px] uppercase tracking-[0.14em] text-ivory">{t("Главное")}</span>}
+                <span className="absolute right-1 top-1 bg-paper/90 px-1.5 text-[10px]">{n + 1}</span>
               </div>
               <p className="mt-1 truncate text-[11px] text-muted" title={img.originalName}>
-                {img.originalName} · {(img.sizeBytes / 1024 / 1024).toFixed(1)} МБ{img.width ? ` · ${img.width}×${img.height}` : ""}
+                {img.originalName} · {(img.sizeBytes / 1024 / 1024).toFixed(1)} {t("МБ")}{img.width ? ` · ${img.width}×${img.height}` : ""}
               </p>
               {canEdit && (
                 <div className="mt-2 space-y-2">
-                  <select value={img.colorId ?? ""} onChange={(e) => patch(img.id, { colorId: e.target.value || null })} className="a-input py-1 text-xs" aria-label="Цвет фото">
-                    <option value="">Все цвета</option>
+                  <select value={img.colorId ?? ""} onChange={(e) => patch(img.id, { colorId: e.target.value || null })} className="a-input py-1 text-xs" aria-label={t("Цвет фото")}>
+                    <option value="">{t("Все цвета")}</option>
                     {colors.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                   <input
                     defaultValue={img.altRu}
-                    placeholder="Alt-текст (RU)"
+                    placeholder={t("Alt-текст (RU)")}
                     className="a-input py-1 text-xs"
                     onBlur={(e) => e.target.value !== img.altRu && patch(img.id, { altRu: e.target.value })}
                   />
                   <div className="flex flex-wrap gap-1 text-xs">
-                    {!img.isPrimary && img.status === "READY" && <button type="button" className="a-btn-ghost px-2 py-1 text-xs" onClick={() => patch(img.id, { isPrimary: true })}>Сделать главным</button>}
-                    <button type="button" className="a-btn-ghost px-2 py-1 text-xs" onClick={() => move(img.id, -1)} disabled={n === 0} aria-label="Левее">←</button>
-                    <button type="button" className="a-btn-ghost px-2 py-1 text-xs" onClick={() => move(img.id, 1)} disabled={n === images.length - 1} aria-label="Правее">→</button>
-                    <button type="button" className="a-btn-ghost px-2 py-1 text-xs" onClick={() => { replaceTarget.current = img.id; input.current?.click(); }}>Заменить</button>
-                    {img.status === "FAILED" && <button type="button" className="a-btn-ghost px-2 py-1 text-xs" onClick={() => patch(img.id, { retry: true })}>Повторить</button>}
-                    <button type="button" className="a-btn-danger px-2 py-1 text-xs" onClick={() => remove(img.id)}>Удалить</button>
+                    {!img.isPrimary && img.status === "READY" && <button type="button" className="a-btn-ghost px-2 py-1 text-xs" onClick={() => patch(img.id, { isPrimary: true })}>{t("Сделать главным")}</button>}
+                    <button type="button" className="a-btn-ghost px-2 py-1 text-xs" onClick={() => move(img.id, -1)} disabled={n === 0} aria-label={t("Левее")}>←</button>
+                    <button type="button" className="a-btn-ghost px-2 py-1 text-xs" onClick={() => move(img.id, 1)} disabled={n === images.length - 1} aria-label={t("Правее")}>→</button>
+                    <button type="button" className="a-btn-ghost px-2 py-1 text-xs" onClick={() => { replaceTarget.current = img.id; input.current?.click(); }}>{t("Заменить")}</button>
+                    {img.status === "FAILED" && <button type="button" className="a-btn-ghost px-2 py-1 text-xs" onClick={() => patch(img.id, { retry: true })}>{t("Повторить")}</button>}
+                    <button type="button" className="a-btn-danger px-2 py-1 text-xs" onClick={() => remove(img.id)}>{t("Удалить")}</button>
                   </div>
                 </div>
               )}

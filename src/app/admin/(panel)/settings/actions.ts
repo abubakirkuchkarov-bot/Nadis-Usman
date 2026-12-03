@@ -1,5 +1,6 @@
 "use server";
 
+import { tk } from "@/lib/admin-i18n";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { adminAction, zf } from "@/server/admin-action";
@@ -16,8 +17,8 @@ export const saveSettings = adminAction(
     abandonedCartHours: z.coerce.number().int().min(1).max(168),
   }),
   async (i) => {
-    if (i.instagram && !/^https:\/\/(www\.)?instagram\.com\//.test(i.instagram)) throw new AppError("Instagram: ссылка вида https://instagram.com/…", 422);
-    if (i.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(i.email)) throw new AppError("Неверный email", 422);
+    if (i.instagram && !/^https:\/\/(www\.)?instagram\.com\//.test(i.instagram)) throw new AppError(tk("Instagram: ссылка вида https://instagram.com/…"), 422);
+    if (i.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(i.email)) throw new AppError(tk("Неверный email"), 422);
     await setSetting("store.phone", i.phone);
     await setSetting("store.email", i.email);
     await setSetting("store.instagram", i.instagram);

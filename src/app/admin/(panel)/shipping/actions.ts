@@ -1,5 +1,6 @@
 "use server";
 
+import { tk } from "@/lib/admin-i18n";
 import { z } from "zod";
 import { adminAction, zf } from "@/server/admin-action";
 import { prisma } from "@/server/db";
@@ -15,7 +16,7 @@ export const saveCountry = adminAction(
     if (data.etaMaxDays < data.etaMinDays) data.etaMaxDays = data.etaMinDays;
     if (isNew) await prisma.shippingCountry.create({ data: { code, ...data } });
     else await prisma.shippingCountry.update({ where: { code }, data });
-    return { ok: true, message: data.isActive ? "Сохранено — доставка доступна" : "Сохранено — страна выключена" };
+    return { ok: true, message: data.isActive ? tk("Сохранено — доставка доступна") : tk("Сохранено — страна выключена") };
   },
   { action: "shipping.country", entity: "ShippingCountry" },
 );
@@ -36,5 +37,5 @@ export const saveRegion = adminAction(
 
 export const deleteRegion = adminAction("shipping.edit", z.object({ id: z.string() }), async (i) => {
   await prisma.shippingRegion.delete({ where: { id: i.id } });
-  return { ok: true, message: "Удалено" };
+  return { ok: true, message: tk("Удалено") };
 }, { action: "shipping.region_delete", entity: "ShippingRegion" });

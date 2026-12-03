@@ -1,11 +1,13 @@
 import { requireStaffPage } from "@/server/auth/staff";
 import { prisma } from "@/server/db";
+import { getAdminLang, adminTitle } from "@/server/admin-lang";
+import { makeT, type T, type AdminLang } from "@/lib/admin-i18n";
 import { formatDate, formatMoney } from "@/lib/format";
-import { PageTitle, Field, Check, Select } from "@/components/admin/parts";
+import { PageTitle, Field, Check, Select, Pill, Rows, Row } from "@/components/admin/parts";
 import { ActionForm, Submit } from "@/components/admin/ui";
 import { deletePromo, savePromo } from "./actions";
 
-export const metadata = { title: "Промокоды" };
+export const generateMetadata = adminTitle("Промокоды");
 const dt = (d: Date | null) => (d ? new Date(d.getTime() + 5 * 3600_000).toISOString().slice(0, 16) : "");
 
 type Promo = Awaited<ReturnType<typeof load>>["promos"][number];
@@ -20,71 +22,80 @@ async function load() {
 
 export default async function PromosAdmin() {
   await requireStaffPage("promos.edit");
+  const lang = await getAdminLang();
+  const t = makeT(lang);
   const { promos, categories, sums } = await load();
   const now = new Date();
   return (
     <>
-      <PageTitle title="Промокоды" subtitle="Процент или фиксированная сумма, первый заказ, комплект от N вещей, даты, лимиты, минимальная сумма, категории." />
-      <div className="space-y-3">
+      <PageTitle eyebrow={t("Продвижение")} title={t("Промокоды")} subtitle={t("Процент или фиксированная сумма, первый заказ, комплект от N вещей, даты, лимиты, минимальная сумма, категории.")} />
+      <Rows>
         {promos.map((p) => {
           const live = p.isActive && (!p.startsAt || p.startsAt <= now) && (!p.endsAt || p.endsAt >= now) && (p.usageLimit == null || p.usedCount < p.usageLimit);
           return (
-            <details key={p.id} className="a-card">
-              <summary className="flex cursor-pointer flex-wrap items-center gap-3">
-                <span className="font-mono font-semibold">{p.code}</span>
-                <span>{p.type === "PERCENT" ? `−${p.value}%` : `−${formatMoney(p.value)}`}</span>
-                <span className={`rounded px-2 text-xs ${live ? "bg-emerald-100 text-emerald-900" : "bg-stone-200"}`}>{live ? "действует" : "не действует"}</span>
-                <span className="text-xs text-muted">использован {p.usedCount}{p.usageLimit ? ` / ${p.usageLimit}` : ""} · скидок на {formatMoney(sums.find((s) => s.promoId === p.id)?._sum.amount ?? 0)}{p.endsAt ? ` · до ${formatDate(p.endsAt, "ru")}` : ""}</span>
-              </summary>
-              <ActionForm action={savePromo} submit="Сохранить" className="mt-4">
+            <Row
+              key={p.id}
+              action={t("Изменить")}
+              summary={
+                <>
+                  <span className="font-mono text-[15px] font-medium tracking-wider">{p.code}</span>
+                  <span>{p.type === "PERCENT" ? `−${p.value}%` : `−${formatMoney(p.value, lang)}`}</span>
+                  <Pill tone={live ? "ok" : "muted"}>{live ? t("действует") : t("не действует")}</Pill>
+                  <span className="text-xs text-muted">
+                    {t("использован {n}", { n: p.usedCount })}{p.usageLimit ? ` / ${p.usageLimit}` : ""} · {t("скидок на {sum}", { sum: formatMoney(sums.find((s) => s.promoId === p.id)?._sum.amount ?? 0, lang) })}
+                    {p.endsAt ? ` · ${t("до {date}", { date: formatDate(p.endsAt, lang) })}` : ""}
+                  </span>
+                </>
+              }
+            >
+              <ActionForm action={savePromo} submit={t("Сохранить")}>
                 <input type="hidden" name="id" value={p.id} />
-                <PromoFields p={p} categories={categories} />
+                <PromoFields t={t} lang={lang} p={p} categories={categories} />
               </ActionForm>
-              <ActionForm action={deletePromo} confirm={`Удалить ${p.code}?`} className="mt-3">
+              <ActionForm action={deletePromo} confirm={t("Удалить {code}?", { code: p.code })} className="mt-6 border-t border-line pt-4">
                 <input type="hidden" name="id" value={p.id} />
-                <Submit label="Удалить" danger />
+                <Submit label={t("Удалить")} danger />
               </ActionForm>
-            </details>
+            </Row>
           );
         })}
-        <details className="a-card" open={!promos.length}>
-          <summary className="cursor-pointer font-medium">+ Новый промокод</summary>
-          <ActionForm action={savePromo} submit="Создать" resetOnSuccess className="mt-4">
-            <PromoFields categories={categories} />
+        <Row open={!promos.length} summary={<span className="text-[12px] font-medium uppercase tracking-[0.14em]">+ {t("Новый промокод")}</span>}>
+          <ActionForm action={savePromo} submit={t("Создать")} resetOnSuccess>
+            <PromoFields t={t} lang={lang} categories={categories} />
           </ActionForm>
-        </details>
-      </div>
+        </Row>
+      </Rows>
     </>
   );
 }
 
-function PromoFields({ p, categories }: { p?: Promo; categories: { id: string; nameRu: string }[] }) {
+function PromoFields({ t, lang, p, categories }: { t: T; lang: AdminLang; p?: Promo; categories: { id: string; nameRu: string; nameUz: string }[] }) {
   const sel = new Set(p?.categories.map((c) => c.id));
   return (
-    <div className="space-y-3">
-      <div className="grid gap-3 md:grid-cols-4">
-        <Field label="Код" name="code" required defaultValue={p?.code} placeholder="WELCOME10" />
-        <Select label="Тип" name="type" defaultValue={p?.type ?? "PERCENT"} options={[{ value: "PERCENT", label: "Процент" }, { value: "FIXED", label: "Сумма, UZS" }]} />
-        <Field label="Значение" name="value" type="number" min={1} required defaultValue={p?.value} />
-        <Field label="Описание (внутр.)" name="description" defaultValue={p?.description} />
-        <Field label="Мин. сумма заказа" name="minSubtotal" type="number" min={0} defaultValue={p?.minSubtotal ?? 0} />
-        <Field label="Комплект: от N вещей" name="minQuantity" type="number" min={0} defaultValue={p?.minQuantity ?? 0} hint="0 — без условия" />
-        <Field label="Лимит использований" name="usageLimit" type="number" min={0} defaultValue={p?.usageLimit} hint="пусто — без лимита" />
-        <Field label="Лимит на клиента" name="perCustomerLimit" type="number" min={0} defaultValue={p?.perCustomerLimit} />
-        <Field label="Начало (Ташкент)" name="startsAt" type="datetime-local" defaultValue={p ? dt(p.startsAt) : ""} />
-        <Field label="Окончание (Ташкент)" name="endsAt" type="datetime-local" defaultValue={p ? dt(p.endsAt) : ""} />
-        <div className="flex flex-col justify-end gap-2 pb-1 md:col-span-2">
-          <Check label="Активен" name="isActive" defaultChecked={p?.isActive ?? true} />
-          <Check label="Только первый заказ" name="firstOrderOnly" defaultChecked={p?.firstOrderOnly} />
-          <Check label="Публичный (можно анонсировать в Telegram-боте)" name="isPublic" defaultChecked={p?.isPublic} />
+    <div className="space-y-5">
+      <div className="grid gap-4 md:grid-cols-4">
+        <Field label={t("Код")} name="code" required defaultValue={p?.code} placeholder="WELCOME10" />
+        <Select label={t("Тип")} name="type" defaultValue={p?.type ?? "PERCENT"} options={[{ value: "PERCENT", label: t("Процент") }, { value: "FIXED", label: t("Сумма, сум") }]} />
+        <Field label={t("Значение")} name="value" type="number" min={1} required defaultValue={p?.value} />
+        <Field label={t("Описание (внутр.)")} name="description" defaultValue={p?.description} />
+        <Field label={t("Мин. сумма заказа")} name="minSubtotal" type="number" min={0} defaultValue={p?.minSubtotal ?? 0} />
+        <Field label={t("Комплект: от N вещей")} name="minQuantity" type="number" min={0} defaultValue={p?.minQuantity ?? 0} hint={t("0 — без условия")} />
+        <Field label={t("Лимит использований")} name="usageLimit" type="number" min={0} defaultValue={p?.usageLimit} hint={t("пусто — без лимита")} />
+        <Field label={t("Лимит на клиента")} name="perCustomerLimit" type="number" min={0} defaultValue={p?.perCustomerLimit} />
+        <Field label={t("Начало (Ташкент)")} name="startsAt" type="datetime-local" defaultValue={p ? dt(p.startsAt) : ""} />
+        <Field label={t("Окончание (Ташкент)")} name="endsAt" type="datetime-local" defaultValue={p ? dt(p.endsAt) : ""} />
+        <div className="flex flex-col justify-end gap-2.5 pb-1 md:col-span-2">
+          <Check label={t("Активен")} name="isActive" defaultChecked={p?.isActive ?? true} />
+          <Check label={t("Только первый заказ")} name="firstOrderOnly" defaultChecked={p?.firstOrderOnly} />
+          <Check label={t("Публичный (можно анонсировать в Telegram-боте)")} name="isPublic" defaultChecked={p?.isPublic} />
         </div>
       </div>
       <fieldset>
-        <legend className="a-label">Только для категорий (пусто — на весь заказ)</legend>
+        <legend className="a-label">{t("Только для категорий (пусто — на весь заказ)")}</legend>
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => (
-            <label key={c.id} className="flex items-center gap-1 rounded border border-line px-2 py-1 text-sm">
-              <input type="checkbox" name="categoryIds[]" value={c.id} defaultChecked={sel.has(c.id)} className="accent-ink" /> {c.nameRu}
+            <label key={c.id} className="flex cursor-pointer items-center gap-2 border border-line bg-paper px-3 py-1.5 text-sm transition hover:border-ink has-[:checked]:border-ink has-[:checked]:bg-milk">
+              <input type="checkbox" name="categoryIds[]" value={c.id} defaultChecked={sel.has(c.id)} className="accent-ink" /> {(lang === "uz" && c.nameUz) || c.nameRu}
             </label>
           ))}
         </div>

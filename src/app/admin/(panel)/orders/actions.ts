@@ -1,5 +1,6 @@
 "use server";
 
+import { tk } from "@/lib/admin-i18n";
 import { after } from "next/server";
 import { z } from "zod";
 import { adminAction, zf } from "@/server/admin-action";
@@ -32,7 +33,7 @@ export const changeStatus = adminAction(
       restock: i.restock,
     });
     after(() => notifyStatusChange(i.id, i.to));
-    return { ok: true, message: "Статус обновлён" };
+    return { ok: true, message: tk("Статус обновлён") };
   },
 );
 
@@ -51,7 +52,7 @@ export const addOrderNote = adminAction(
   async (i, staff) => {
     const o = await prisma.order.findUniqueOrThrow({ where: { id: i.id } });
     if (o.customerId) await prisma.customerInteraction.create({ data: { customerId: o.customerId, staffId: staff.id, type: "NOTE", content: `[${o.number}] ${i.note}` } });
-    return { ok: true, message: "Заметка добавлена" };
+    return { ok: true, message: tk("Заметка добавлена") };
   },
   { action: "order.note", entity: "Order" },
 );

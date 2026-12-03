@@ -6,19 +6,21 @@ import { ForbiddenError } from "./permissions";
 import { AppError } from "./errors";
 import { audit } from "./audit";
 import { ImageError } from "./media/process";
+import { getAdminT } from "./admin-lang";
+import { tk, type T } from "@/lib/admin-i18n";
 
 export type ActionResult = { ok: true; message?: string; redirect?: string; data?: unknown } | { ok: false; error: string; fields?: Record<string, string> } | undefined;
 
 const ERROR_TEXT: Record<string, string> = {
-  UNAUTHORIZED: "Сессия истекла — войдите снова.",
-  FORBIDDEN: "Недостаточно прав для этого действия.",
-  OUT_OF_STOCK: "Недостаточно товара на складе.",
-  STATUS_TRANSITION_NOT_ALLOWED: "Такой переход статуса не разрешён.",
-  STATUS_UNCHANGED: "Статус уже установлен.",
-  PAYMENT_DETAILS_REQUIRED: "Укажите способ оплаты и фактически полученную сумму.",
-  INVALID_QUANTITY: "Неверное количество.",
-  DUPLICATE: "Такое значение уже существует (артикул, slug или код должен быть уникальным).",
-  IN_USE: "Нельзя удалить: запись используется в товарах или заказах.",
+  UNAUTHORIZED: tk("Сессия истекла — войдите снова."),
+  FORBIDDEN: tk("Недостаточно прав для этого действия."),
+  OUT_OF_STOCK: tk("Недостаточно товара на складе."),
+  STATUS_TRANSITION_NOT_ALLOWED: tk("Такой переход статуса не разрешён."),
+  STATUS_UNCHANGED: tk("Статус уже установлен."),
+  PAYMENT_DETAILS_REQUIRED: tk("Укажите способ оплаты и фактически полученную сумму."),
+  INVALID_QUANTITY: tk("Неверное количество."),
+  DUPLICATE: tk("Такое значение уже существует (артикул, slug или код должен быть уникальным)."),
+  IN_USE: tk("Нельзя удалить: запись используется в товарах или заказах."),
 };
 
 export function errorMessage(code: string) {
@@ -45,23 +47,35 @@ export function formToObject(fd: FormData): Record<string, unknown> {
 export function adminAction<S extends ZodType>(
   permission: Permission,
   schema: S,
-  handler: (input: z.output<S>, staff: StaffContext) => Promise<ActionResult | void>,
+  handler: (input: z.output<S>, staff: StaffContext, t: T) => Promise<ActionResult | void>,
   auditInfo?: { action: string; entity: string },
 ) {
   return async (_prev: ActionResult, fd: FormData): Promise<ActionResult> => {
+    const t = await getAdminT();
     try {
       const staff = await requireStaff(permission);
       const input = schema.parse(formToObject(fd));
-      const res = await handler(input, staff);
+      const res = await handler(input, staff, t);
       if (auditInfo) {
         const entityId = (input as Record<string, unknown>)?.id;
         await audit({ staffId: staff.id, action: auditInfo.action, entity: auditInfo.entity, entityId: typeof entityId === "string" ? entityId : null, data: redact(input), ip: await clientIp() });
       }
-      return res ?? { ok: true, message: "Сохранено" };
+      return translateResult(res ?? { ok: true, message: tk("Сохранено") }, t);
     } catch (e) {
-      return toResult(e);
+      return translateResult(toResult(e), t);
     }
   };
+}
+
+/**
+ * Messages are written in Russian (the translation key) and translated here for the
+ * signed-in person's interface language. Multi-line messages are translated line by line.
+ */
+export function translateResult(r: ActionResult, t: T): ActionResult {
+  if (!r) return r;
+  const tr = (s: string) => s.split("\n").map((line) => t(line)).join("\n");
+  if (r.ok) return r.message ? { ...r, message: tr(r.message) } : r;
+  return { ...r, error: tr(r.error), fields: r.fields ? Object.fromEntries(Object.entries(r.fields).map(([k, v]) => [k, t(v)])) : undefined };
 }
 
 export function toResult(e: unknown): ActionResult {
@@ -69,11 +83,12 @@ export function toResult(e: unknown): ActionResult {
   if (e instanceof ZodError) {
     const fields: Record<string, string> = {};
     for (const i of e.issues) fields[i.path.join(".")] = i.message;
-    return { ok: false, error: "Проверьте поля: " + Object.keys(fields).join(", "), fields };
+    return { ok: false, error: `${tk("Проверьте поля:")}\n${Object.keys(fields).join(", ")}`, fields };
   }
   if (e instanceof ForbiddenError) return { ok: false, error: errorMessage("FORBIDDEN") };
   if (e instanceof AppError) {
-    const extra = e.details?.sku ? ` (${e.details.sku})` : "";
+    // The SKU goes on its own line so the message itself stays a translatable phrase.
+    const extra = e.details?.sku ? `\n${e.details.sku}` : "";
     return { ok: false, error: errorMessage(e.code) + extra };
   }
   if (e instanceof ImageError) return { ok: false, error: e.code };
@@ -81,7 +96,7 @@ export function toResult(e: unknown): ActionResult {
   if (code === "P2002") return { ok: false, error: errorMessage("DUPLICATE") };
   if (code === "P2003" || code === "P2014") return { ok: false, error: errorMessage("IN_USE") };
   console.error("[admin action]", e);
-  return { ok: false, error: "Ошибка сервера. Попробуйте ещё раз." };
+  return { ok: false, error: tk("Ошибка сервера. Попробуйте ещё раз.") };
 }
 
 function redact(input: unknown) {
@@ -94,7 +109,7 @@ function redact(input: unknown) {
 // Common zod helpers for FormData values
 export const zf = {
   str: (max = 200) => z.string().trim().max(max).default(""),
-  req: (max = 200) => z.string().trim().min(1, "Обязательное поле").max(max),
+  req: (max = 200) => z.string().trim().min(1, tk("Обязательное поле")).max(max),
   int: (min = 0) => z.coerce.number().int().min(min),
   optInt: () =>
     z.preprocess((v) => (v === "" || v == null ? null : v), z.coerce.number().int().min(0).nullable()),

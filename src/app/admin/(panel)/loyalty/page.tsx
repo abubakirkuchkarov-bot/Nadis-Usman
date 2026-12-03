@@ -2,16 +2,20 @@ import Link from "next/link";
 import { requireStaffPage } from "@/server/auth/staff";
 import { prisma } from "@/server/db";
 import { getSetting } from "@/server/settings";
+import { getAdminLang, adminTitle } from "@/server/admin-lang";
+import { makeT, tk } from "@/lib/admin-i18n";
 import { formatDate } from "@/lib/format";
-import { PageTitle, Field, Check, Empty } from "@/components/admin/parts";
+import { PageTitle, Field, Check, Empty, Stats } from "@/components/admin/parts";
 import { ActionForm } from "@/components/admin/ui";
 import { saveLoyalty } from "./actions";
 
-export const metadata = { title: "Лояльность" };
-const LT = { EARN: "Начисление", REDEEM: "Списание", REVERSE: "Отмена", ADJUST: "Корректировка" } as const;
+export const generateMetadata = adminTitle("Лояльность");
+const LT = { EARN: tk("Начисление"), REDEEM: tk("Списание"), REVERSE: tk("Отмена"), ADJUST: tk("Корректировка") } as const;
 
 export default async function LoyaltyAdmin() {
   await requireStaffPage("loyalty.edit");
+  const lang = await getAdminLang();
+  const t = makeT(lang);
   const [enabled, earn, maxRedeem, tx, outstanding, top] = await Promise.all([
     getSetting("loyalty.enabled"), getSetting("loyalty.earnPercent"), getSetting("loyalty.maxRedeemPercent"),
     prisma.loyaltyTransaction.findMany({ orderBy: { createdAt: "desc" }, take: 50, include: { customer: { select: { id: true, firstName: true, lastName: true } }, order: { select: { number: true } }, staff: { select: { name: true } } } }),
@@ -20,38 +24,46 @@ export default async function LoyaltyAdmin() {
   ]);
   return (
     <>
-      <PageTitle title="Программа лояльности" subtitle={`1 бонус = 1 сум. На счетах клиентов: ${outstanding._sum.bonusBalance ?? 0} бонусов (${outstanding._count} клиентов).`} />
-      <ActionForm action={saveLoyalty} submit="Сохранить" className="a-card mb-6">
-        <div className="grid gap-3 md:grid-cols-3">
-          <div className="flex items-end pb-2"><Check label="Программа включена" name="enabled" defaultChecked={enabled} /></div>
-          <Field label="Начисление, % от оплаченного товара" name="earnPercent" type="number" min={0} defaultValue={earn} />
-          <Field label="Можно оплатить бонусами до, % заказа" name="maxRedeemPercent" type="number" min={0} defaultValue={maxRedeem} />
+      <PageTitle eyebrow={t("Клиенты")} title={t("Программа лояльности")} subtitle={t("1 бонус = 1 сум. Бонусы начисляются за оплаченные покупки и тратятся при следующем заказе.")} />
+      <Stats
+        items={[
+          { label: t("Программа"), value: enabled ? t("включена") : t("выключена") },
+          { label: t("Бонусов на счетах"), value: outstanding._sum.bonusBalance ?? 0 },
+          { label: t("Клиентов с бонусами"), value: outstanding._count },
+        ]}
+      />
+      <ActionForm action={saveLoyalty} submit={t("Сохранить")} className="a-card mb-6">
+        <h2 className="a-h2 mb-5">{t("Правила")}</h2>
+        <div className="grid gap-4 md:grid-cols-3">
+          <div className="flex items-end pb-2.5"><Check label={t("Программа включена")} name="enabled" defaultChecked={enabled} /></div>
+          <Field label={t("Начисление, % от оплаченного товара")} name="earnPercent" type="number" min={0} defaultValue={earn} />
+          <Field label={t("Можно оплатить бонусами до, % заказа")} name="maxRedeemPercent" type="number" min={0} defaultValue={maxRedeem} />
         </div>
-        <p className="mt-3 text-xs text-muted">Бонусы начисляются после статуса «Доставлен» и только на заказы из аккаунта клиента. При отмене/возврате начисления и списания откатываются автоматически. Ручная корректировка — в карточке клиента.</p>
+        <p className="mt-4 border-l-2 border-sand pl-3 text-xs leading-relaxed text-muted">{t("Бонусы начисляются после статуса «Доставлен» и только на заказы из аккаунта клиента. При отмене/возврате начисления и списания откатываются автоматически. Ручная корректировка — в карточке клиента.")}</p>
       </ActionForm>
       <div className="grid gap-6 xl:grid-cols-[1fr_2fr]">
         <section className="a-card">
-          <h2 className="mb-3 text-sm font-semibold">Больше всего бонусов</h2>
+          <h2 className="a-h2 mb-3">{t("Больше всего бонусов")}</h2>
           {top.length ? top.map((c) => (
-            <p key={c.id} className="flex justify-between border-t border-line py-2 text-sm"><Link href={`/admin/customers/${c.id}`} className="hover:underline">{c.firstName} {c.lastName}</Link><span className="tabular-nums">{c.bonusBalance}</span></p>
-          )) : <p className="text-sm text-muted">Пока нет.</p>}
+            <p key={c.id} className="flex justify-between border-t border-line py-2.5 text-sm first:border-t-0"><Link href={`/admin/customers/${c.id}`} className="underline-offset-4 hover:underline">{c.firstName} {c.lastName}</Link><span className="tabular-nums">{c.bonusBalance}</span></p>
+          )) : <p className="text-sm text-muted">{t("Пока нет.")}</p>}
         </section>
         <section className="a-card overflow-x-auto">
-          <h2 className="mb-3 text-sm font-semibold">Последние операции</h2>
+          <h2 className="a-h2 mb-4">{t("Последние операции")}</h2>
           {tx.length ? (
             <table className="a-table">
               <tbody>
-                {tx.map((t) => (
-                  <tr key={t.id}>
-                    <td className="text-muted">{formatDate(t.createdAt, "ru", true)}</td>
-                    <td><Link href={`/admin/customers/${t.customer.id}`} className="hover:underline">{t.customer.firstName} {t.customer.lastName}</Link></td>
-                    <td>{LT[t.type]}{t.order ? ` · ${t.order.number}` : ""}{t.staff ? ` · ${t.staff.name}` : ""}<span className="block text-xs text-muted">{t.note}</span></td>
-                    <td className={`text-right tabular-nums ${t.amount > 0 ? "text-ok" : "text-sale"}`}>{t.amount > 0 ? "+" : ""}{t.amount}</td>
+                {tx.map((x) => (
+                  <tr key={x.id}>
+                    <td className="whitespace-nowrap text-muted">{formatDate(x.createdAt, lang, true)}</td>
+                    <td><Link href={`/admin/customers/${x.customer.id}`} className="underline-offset-4 hover:underline">{x.customer.firstName} {x.customer.lastName}</Link></td>
+                    <td>{t(LT[x.type])}{x.order ? ` · ${x.order.number}` : ""}{x.staff ? ` · ${x.staff.name}` : ""}<span className="block text-xs text-muted">{x.note ? t(x.note) : ""}</span></td>
+                    <td className={`text-right tabular-nums ${x.amount > 0 ? "text-ok" : "text-sale"}`}>{x.amount > 0 ? "+" : ""}{x.amount}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          ) : <Empty text="Операций пока нет." />}
+          ) : <Empty text={t("Операций пока нет.")} />}
         </section>
       </div>
     </>

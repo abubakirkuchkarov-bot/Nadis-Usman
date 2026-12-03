@@ -1,8 +1,10 @@
 "use server";
 
+import { tk } from "@/lib/admin-i18n";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { adminAction, toResult, zf, type ActionResult } from "@/server/admin-action";
+import { adminAction, toResult, translateResult, zf, type ActionResult } from "@/server/admin-action";
+import { getAdminT } from "@/server/admin-lang";
 import { requireStaff, clientIp } from "@/server/auth/staff";
 import { audit } from "@/server/audit";
 import { importRows, parseCsv, parseXlsx } from "@/server/products-io";
@@ -20,7 +22,7 @@ const i18n = (name: string, required = false) => ({
 
 const productSchema = z.object({
   id: z.string().optional(),
-  sku: zf.req(40).transform(normalizeSku).refine((s) => PRODUCT_SKU_RE.test(s), "Формат артикула: NDS-DR-001"),
+  sku: zf.req(40).transform(normalizeSku).refine((s) => PRODUCT_SKU_RE.test(s), tk("Формат артикула: NDS-DR-001")),
   slug: zf.str(90),
   categoryId: zf.req(40),
   price: zf.int(1),
@@ -73,7 +75,7 @@ export const createProduct = adminAction(
     const s = i as Record<string, unknown>;
     const colors = await prisma.color.findMany({ where: { id: { in: i.colors } } });
     const sizes = await prisma.size.findMany({ where: { id: { in: i.sizes } } });
-    if (!colors.length || !sizes.length) throw new AppError("Выберите хотя бы один цвет и один размер", 422);
+    if (!colors.length || !sizes.length) throw new AppError(tk("Выберите хотя бы один цвет и один размер"), 422);
     const slug = await uniqueSlug(i.slug || String(s.nameEn || s.nameRu));
     const p = await prisma.product.create({
       data: {
@@ -84,7 +86,7 @@ export const createProduct = adminAction(
       },
     });
     revalidatePath("/admin/products");
-    return { ok: true, message: "Товар создан", redirect: `/admin/products/${p.id}?created=1` };
+    return { ok: true, message: tk("Товар создан"), redirect: `/admin/products/${p.id}?created=1` };
   },
   { action: "product.create", entity: "Product" },
 );
@@ -107,7 +109,7 @@ export const updateProduct = adminAction(
       }
     });
     revalidatePath(`/admin/products/${i.id}`);
-    return { ok: true, message: "Сохранено" };
+    return { ok: true, message: tk("Сохранено") };
   },
   { action: "product.update", entity: "Product" },
 );
@@ -116,7 +118,7 @@ export const updateProduct = adminAction(
 export const addVariants = adminAction(
   "products.edit",
   z.object({ id: z.string(), colors: zf.ids(), sizes: zf.ids() }),
-  async (i) => {
+  async (i, _staff, t) => {
     const p = await prisma.product.findUniqueOrThrow({ where: { id: i.id } });
     const colors = await prisma.color.findMany({ where: { id: { in: i.colors } } });
     const sizes = await prisma.size.findMany({ where: { id: { in: i.sizes } } });
@@ -124,7 +126,7 @@ export const addVariants = adminAction(
       data: colors.flatMap((c) => sizes.map((z) => ({ productId: p.id, sku: variantSku(p.sku, c.code, z.code), colorId: c.id, sizeId: z.id, stock: 0 }))),
       skipDuplicates: true,
     });
-    return { ok: true, message: `Добавлено вариантов: ${res.count}` };
+    return { ok: true, message: t("Добавлено вариантов: {n}", { n: res.count }) };
   },
   { action: "product.variants_add", entity: "Product" },
 );
@@ -133,7 +135,7 @@ export const addVariants = adminAction(
 export const saveVariants = adminAction(
   "inventory.edit",
   z.object({ id: z.string() }).passthrough(),
-  async (i, staff) => {
+  async (i, staff, t) => {
     const raw = i as Record<string, unknown>;
     const variants = await prisma.productVariant.findMany({ where: { productId: i.id } });
     let changed = 0;
@@ -143,21 +145,21 @@ export const saveVariants = adminAction(
       const active = raw[`active_${v.id}`] === "on";
       if (stock !== undefined) {
         const n = Number(stock);
-        if (!Number.isInteger(n) || n < 0) throw new AppError(`Неверный остаток для ${v.sku}`, 422);
+        if (!Number.isInteger(n) || n < 0) throw new AppError(t("Неверный остаток для {sku}", { sku: v.sku }), 422);
         if (n !== v.stock) {
-          await setStock(v.id, n, staff.id, "Правка в карточке товара", n > v.stock ? "RESTOCK" : "ADJUSTMENT");
+          await setStock(v.id, n, staff.id, tk("Правка в карточке товара"), n > v.stock ? "RESTOCK" : "ADJUSTMENT");
           if (v.stock === 0 && n > 0) await notifyBackInStock(v.id);
           changed++;
         }
       }
       const po = price === "" || price === undefined ? null : Number(price);
-      if (po !== null && (!Number.isInteger(po) || po <= 0)) throw new AppError(`Неверная цена для ${v.sku}`, 422);
+      if (po !== null && (!Number.isInteger(po) || po <= 0)) throw new AppError(t("Неверная цена для {sku}", { sku: v.sku }), 422);
       if (po !== v.priceOverride || active !== v.isActive) {
         await prisma.productVariant.update({ where: { id: v.id }, data: { priceOverride: po, isActive: active } });
         changed++;
       }
     }
-    return { ok: true, message: changed ? `Обновлено: ${changed}` : "Без изменений" };
+    return { ok: true, message: changed ? t("Обновлено: {n}", { n: changed }) : tk("Без изменений") };
   },
   { action: "product.variants_save", entity: "Product" },
 );
@@ -169,10 +171,10 @@ export const deleteVariant = adminAction(
     const used = await prisma.orderItem.count({ where: { variantId: i.variantId } });
     if (used) {
       await prisma.productVariant.update({ where: { id: i.variantId }, data: { isActive: false } });
-      return { ok: true, message: "Вариант есть в заказах — он скрыт, а не удалён" };
+      return { ok: true, message: tk("Вариант есть в заказах — он скрыт, а не удалён") };
     }
     await prisma.productVariant.delete({ where: { id: i.variantId } });
-    return { ok: true, message: "Вариант удалён" };
+    return { ok: true, message: tk("Вариант удалён") };
   },
   { action: "product.variant_delete", entity: "ProductVariant" },
 );
@@ -198,34 +200,46 @@ export const deleteProduct = adminAction(
     const ordered = await prisma.orderItem.count({ where: { productId: i.id } });
     if (ordered) {
       await prisma.product.update({ where: { id: i.id }, data: { status: "ARCHIVED" } });
-      return { ok: true, message: "Товар есть в заказах — перемещён в архив", redirect: "/admin/products" };
+      return { ok: true, message: tk("Товар есть в заказах — перемещён в архив"), redirect: "/admin/products" };
     }
     const { deleteImage } = await import("@/server/media/service");
     const imgs = await prisma.productImage.findMany({ where: { productId: i.id } });
     for (const img of imgs) await deleteImage(img.id);
     await prisma.product.delete({ where: { id: i.id } });
-    return { ok: true, message: "Товар удалён", redirect: "/admin/products" };
+    return { ok: true, message: tk("Товар удалён"), redirect: "/admin/products" };
   },
   { action: "product.delete", entity: "Product" },
 );
 
 /** Excel / CSV import: validates the whole file first, then writes in one transaction. */
 export async function importProducts(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const t = await getAdminT();
   try {
     const staff = await requireStaff("products.edit");
     const file = fd.get("file");
-    if (!(file instanceof File) || !file.size) return { ok: false, error: "Выберите файл .xlsx или .csv" };
-    if (file.size > 1.8 * 1024 * 1024) return { ok: false, error: "Файл больше 1.8 МБ — разделите его на части" };
+    if (!(file instanceof File) || !file.size) return { ok: false, error: t("Выберите файл .xlsx или .csv") };
+    if (file.size > 1.8 * 1024 * 1024) return { ok: false, error: t("Файл больше 1,8 МБ — разделите его на части") };
     const buf = Buffer.from(await file.arrayBuffer());
     const isXlsx = buf.subarray(0, 2).toString("latin1") === "PK";
     const rows = isXlsx ? await parseXlsx(buf) : parseCsv(buf.toString("utf8"));
     const r = await importRows(rows, staff.id, true);
     await audit({ staffId: staff.id, action: "product.import", entity: "Product", data: { file: file.name, ...r, restocked: r.restocked.length }, ip: await clientIp() });
-    if (r.errors.length) return { ok: false, error: `Ничего не импортировано. Ошибки:\n${r.errors.slice(0, 15).join("\n")}${r.errors.length > 15 ? `\n…и ещё ${r.errors.length - 15}` : ""}` };
+    if (r.errors.length) {
+      const more = r.errors.length > 15 ? `\n${t("…и ещё {n}", { n: r.errors.length - 15 })}` : "";
+      return { ok: false, error: `${t("Ничего не импортировано. Ошибки:")}\n${r.errors.slice(0, 15).join("\n")}${more}` };
+    }
     for (const id of r.restocked) await notifyBackInStock(id);
     revalidatePath("/admin/products");
-    return { ok: true, message: `Создано товаров: ${r.productsCreated}, обновлено: ${r.productsUpdated}, новых вариантов: ${r.variantsCreated}, изменений остатков: ${r.stockChanged}` };
+    return {
+      ok: true,
+      message: t("Создано товаров: {created}, обновлено: {updated}, новых вариантов: {variants}, изменений остатков: {stock}", {
+        created: r.productsCreated,
+        updated: r.productsUpdated,
+        variants: r.variantsCreated,
+        stock: r.stockChanged,
+      }),
+    };
   } catch (e) {
-    return toResult(e);
+    return translateResult(toResult(e), t);
   }
 }

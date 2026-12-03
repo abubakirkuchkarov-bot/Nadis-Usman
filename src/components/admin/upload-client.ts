@@ -1,17 +1,20 @@
 /** Shared browser helpers for admin uploads (product gallery and photo studio). */
+import { tk } from "@/lib/admin-i18n";
+
+/** Messages are translation keys: show them through useT(). */
 
 export const UPLOAD_ERR: Record<string, string> = {
-  UNSUPPORTED_TYPE: "Неподдерживаемый формат (нужны JPG, PNG, WEBP, HEIC, AVIF)",
-  FILE_TOO_LARGE: "Файл слишком большой",
-  CORRUPT_IMAGE: "Файл повреждён",
-  IMAGE_TOO_SMALL: "Изображение меньше 200 px",
-  PROCESSING_FAILED: "Ошибка обработки",
-  FORBIDDEN: "Недостаточно прав",
-  UNAUTHORIZED: "Сессия истекла",
-  ITEM_ALREADY_PLACED: "Фото уже расставлено (обновите страницу)",
-  ITEM_BROKEN: "Среди выбранных есть повреждённый файл",
-  COLOR_NOT_IN_PRODUCT: "У товара нет такого цвета",
-  PRODUCT_NOT_FOUND: "Товар не найден",
+  UNSUPPORTED_TYPE: tk("Неподдерживаемый формат (нужны JPG, PNG, WEBP, HEIC, AVIF)"),
+  FILE_TOO_LARGE: tk("Файл слишком большой"),
+  CORRUPT_IMAGE: tk("Файл повреждён"),
+  IMAGE_TOO_SMALL: tk("Изображение меньше 200 px"),
+  PROCESSING_FAILED: tk("Ошибка обработки"),
+  FORBIDDEN: tk("Недостаточно прав"),
+  UNAUTHORIZED: tk("Сессия истекла"),
+  ITEM_ALREADY_PLACED: tk("Фото уже расставлено (обновите страницу)"),
+  ITEM_BROKEN: tk("Среди выбранных есть повреждённый файл"),
+  COLOR_NOT_IN_PRODUCT: tk("У товара нет такого цвета"),
+  PRODUCT_NOT_FOUND: tk("Товар не найден"),
 };
 
 export async function json(url: string, method: string, body?: unknown) {
@@ -35,7 +38,7 @@ export function xhr(method: string, url: string, body: XMLHttpRequestBodyInit, o
       if (r.status >= 200 && r.status < 300) resolve(data);
       else reject(new Error(UPLOAD_ERR[data.error ?? ""] ?? data.error ?? `HTTP ${r.status}`));
     };
-    r.onerror = () => reject(new Error("Сеть недоступна"));
+    r.onerror = () => reject(new Error(tk("Сеть недоступна")));
     r.send(body);
   });
 }

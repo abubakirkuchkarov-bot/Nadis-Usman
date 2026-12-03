@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import type { ActionResult } from "@/server/admin-action";
+import { useT } from "./lang";
 
 type Action = (prev: ActionResult, fd: FormData) => Promise<ActionResult>;
 
@@ -71,10 +72,11 @@ export function Submit({ label, danger = false, className = "" }: { label: strin
 }
 
 function Result({ state }: { state: ActionResult }) {
+  const t = useT();
   if (!state) return null;
   return state.ok ? (
-    <span className="text-sm text-ok" role="status">{state.message ?? "Готово"}</span>
+    <span className="whitespace-pre-line text-[13px] text-ok" role="status">✓ {state.message ?? t("Готово")}</span>
   ) : (
-    <span className="text-sm text-sale" role="alert">{state.error}</span>
+    <span className="whitespace-pre-line text-[13px] text-sale" role="alert">{state.error}</span>
   );
 }

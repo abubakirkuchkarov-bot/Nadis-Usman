@@ -100,30 +100,36 @@
   @apply border border-line bg-paper;
 }
 
-/* Admin panel */
+/* Admin panel — same language as the shop: ivory, ink hairlines, serif headings, small caps. */
 @utility a-btn {
-  @apply inline-flex h-10 items-center justify-center gap-2 rounded-md bg-ink px-4 text-sm font-medium text-ivory transition hover:bg-ink-soft disabled:opacity-50;
+  @apply inline-flex h-10 items-center justify-center gap-2 bg-ink px-5 text-[11.5px] font-medium uppercase tracking-[0.16em] text-ivory transition duration-200 hover:bg-ink-soft disabled:cursor-not-allowed disabled:opacity-45;
 }
 @utility a-btn-ghost {
-  @apply inline-flex h-10 items-center justify-center gap-2 rounded-md border border-line bg-paper px-4 text-sm transition hover:border-ink disabled:opacity-50;
+  @apply inline-flex h-10 items-center justify-center gap-2 border border-line bg-paper px-4 text-[11.5px] font-medium uppercase tracking-[0.14em] text-ink transition duration-200 hover:border-ink disabled:cursor-not-allowed disabled:opacity-45 aria-[current=true]:border-ink aria-[current=true]:bg-ink aria-[current=true]:text-ivory;
 }
 @utility a-btn-danger {
-  @apply inline-flex h-10 items-center justify-center gap-2 rounded-md bg-sale px-4 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-50;
+  @apply inline-flex h-10 items-center justify-center gap-2 border border-sale bg-paper px-4 text-[11.5px] font-medium uppercase tracking-[0.14em] text-sale transition duration-200 hover:bg-sale hover:text-white disabled:cursor-not-allowed disabled:opacity-45;
 }
 @utility a-input {
-  @apply block h-10 w-full rounded-md border border-line bg-paper px-3 text-sm outline-none focus:border-ink;
+  @apply block h-10 w-full border border-line bg-paper px-3 text-[14px] outline-none transition placeholder:text-muted/60 hover:border-sand-dark focus:border-ink disabled:bg-milk/50;
 }
 @utility a-textarea {
-  @apply block min-h-24 w-full rounded-md border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink;
+  @apply block min-h-24 w-full border border-line bg-paper px-3 py-2.5 text-[14px] outline-none transition placeholder:text-muted/60 hover:border-sand-dark focus:border-ink;
 }
 @utility a-label {
-  @apply mb-1 block text-xs font-medium text-ink-soft;
+  @apply mb-1.5 block text-[10.5px] font-medium uppercase tracking-[0.16em] text-muted;
 }
 @utility a-card {
-  @apply rounded-lg border border-line bg-paper p-5;
+  @apply border border-line bg-paper p-6;
+}
+@utility a-h2 {
+  @apply font-display text-[22px] font-normal leading-tight text-ink;
+}
+@utility a-hint {
+  @apply text-[13px] leading-relaxed text-muted;
 }
 @utility a-table {
-  @apply w-full text-left text-sm [&_td]:border-t [&_td]:border-line [&_td]:px-3 [&_td]:py-2.5 [&_th]:px-3 [&_th]:py-2 [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted;
+  @apply w-full text-left text-[13.5px] [&_td]:border-t [&_td]:border-line [&_td]:px-3 [&_td]:py-3 [&_td]:align-middle [&_th]:px-3 [&_th]:pb-3 [&_th]:text-[10px] [&_th]:font-medium [&_th]:uppercase [&_th]:tracking-[0.16em] [&_th]:text-muted [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-ivory;
 }
 
 @media (prefers-reduced-motion: reduce) {
