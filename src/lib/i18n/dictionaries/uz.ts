@@ -116,6 +116,7 @@ const uz: Dictionary = {
     searchTitle: "Qidiruv natijalari",
     searchPlaceholder: "Ko‘ylak, abaya, namozlik…",
     noResults: "Hech narsa topilmadi. Filtrlarni o‘zgartirib ko‘ring.",
+    emptySection: "Tez orada bu yerda yangi modellar paydo bo‘ladi.",
     count: "{n} ta mahsulot",
   },
   product: {

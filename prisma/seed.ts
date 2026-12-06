@@ -24,6 +24,7 @@ const categories = [
   { slug: "nikah", ru: "Платья для никяха", uz: "Nikoh ko‘ylaklari", en: "Nikah dresses", parent: "clothing", sort: 5 },
   { slug: "abayas", ru: "Абаи", uz: "Abayalar", en: "Abayas", parent: "clothing", sort: 6 },
   { slug: "headwear", ru: "Головные уборы", uz: "Bosh kiyimlar", en: "Headwear", parent: "clothing", sort: 7 },
+  { slug: "mother-daughter", ru: "Мама & Дочь", uz: "Ona & Qiz", en: "Mother & Daughter", parent: "clothing", sort: 8 },
 ];
 
 const colors = [

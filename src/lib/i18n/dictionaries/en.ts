@@ -116,6 +116,7 @@ const en: Dictionary = {
     searchTitle: "Search results",
     searchPlaceholder: "Dress, abaya, prayer set…",
     noResults: "Nothing found. Try changing the filters.",
+    emptySection: "New pieces are coming here soon.",
     count: "{n} items",
   },
   product: {

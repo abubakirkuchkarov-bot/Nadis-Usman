@@ -48,7 +48,13 @@ export async function Listing({ locale, title, eyebrow, description, filter, sea
       {res.items.length ? (
         <ProductGrid items={res.items} locale={locale} dict={d} priorityCount={4} />
       ) : (
-        <p className="py-20 text-center text-muted">{d.catalog.noResults}</p>
+        <div className="py-20 text-center">
+          {/* An empty section without filters is waiting for products, not a failed search. */}
+          <p className="text-muted">{size || color || filter.q ? d.catalog.noResults : d.catalog.emptySection}</p>
+          {!size && !color && !filter.q && !basePath.endsWith("/clothing") && (
+            <Link href={`/${locale}/clothing`} className="btn-outline mt-6">{d.catalog.clothingTitle}</Link>
+          )}
+        </div>
       )}
       {res.pages > 1 && (
         <nav className="mt-14 flex items-center justify-center gap-2" aria-label={d.common.page}>
