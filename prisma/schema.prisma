@@ -28,9 +28,13 @@ model StaffUser {
   role         StaffRole
   isActive     Boolean        @default(true)
   lastLoginAt  DateTime?
+  /// Personal Telegram chat for work notifications; types the person chose (see src/lib/staff-notify.ts).
+  telegramChatId String?  @unique
+  telegramNotify String[] @default([])
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
   sessions     StaffSession[]
+  telegramMessages TelegramMessage[]
   auditLogs    AuditLog[]
   statusEvents OrderStatusHistory[]
   payments     Payment[]      @relation("PaymentConfirmedBy")
@@ -490,6 +494,7 @@ model Order {
   payments    Payment[]
   redemptions PromoRedemption[]
   loyalty     LoyaltyTransaction[]
+  events      NotificationEvent[]
 
   @@index([status, createdAt])
   @@index([customerId])
@@ -736,6 +741,48 @@ model Setting {
   key       String   @id
   value     Json
   updatedAt DateTime @updatedAt
+}
+
+/// Written in the same transaction as the order change: if the order is saved, its notification
+/// cannot be lost. A worker turns each event into Telegram messages (see src/server/notifications.ts).
+model NotificationEvent {
+  id          String       @id @default(cuid())
+  type        String // order.new, order.status
+  orderId     String
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus  OrderStatus?
+  toStatus    OrderStatus?
+  actorId     String? // staff member who made the change: not notified about their own action
+  note        String       @default("")
+  createdAt   DateTime     @default(now())
+  processedAt DateTime?
+  messages    TelegramMessage[]
+
+  @@index([processedAt, createdAt])
+}
+
+/// Outgoing Telegram message with retries. PENDING → SENT, or FAILED after the last attempt.
+model TelegramMessage {
+  id            String             @id @default(cuid())
+  eventId       String?
+  event         NotificationEvent? @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  staffId       String?
+  staff         StaffUser?         @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  chatId        String
+  kind          String // ORDER_NEW … MARKETING, CUSTOMER_STATUS
+  text          String
+  buttonText    String?
+  buttonUrl     String?
+  status        String             @default("PENDING")
+  attempts      Int                @default(0)
+  nextAttemptAt DateTime           @default(now())
+  lastError     String?
+  sentAt        DateTime?
+  createdAt     DateTime           @default(now())
+
+  @@unique([eventId, chatId])
+  @@index([status, nextAttemptAt])
+  @@index([createdAt])
 }
 
 model NotificationLog {

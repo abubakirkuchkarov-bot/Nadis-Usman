@@ -9,7 +9,7 @@ import { Errors } from "@/server/errors";
 import { enforceRateLimit } from "@/server/rate-limit";
 import { clientIp } from "@/server/auth/staff";
 import { checkoutSchema, fieldErrors } from "@/lib/validation";
-import { notifyNewOrder } from "@/server/notifications";
+import { flushNotifications } from "@/server/notifications";
 
 export const POST = route(async (req) => {
   await enforceRateLimit(`checkout:${await clientIp()}`, 10, 600);
@@ -35,6 +35,8 @@ export const POST = route(async (req) => {
     sessionCustomerId: customer?.id ?? null,
   });
   await clearCart();
-  after(() => notifyNewOrder(order.id));
+  // The notification is already queued with the order; sending happens after the response,
+  // so a slow or unavailable Telegram never delays or breaks the checkout.
+  after(flushNotifications);
   return { number: order.number, token: order.publicToken, total: order.total };
 });

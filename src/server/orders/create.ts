@@ -10,6 +10,7 @@ import { newToken } from "../auth/tokens";
 import { computeShipping, maxRedeemableBonus, type PriceLine } from "@/lib/pricing";
 import { checkoutSchema, type CheckoutInput } from "@/lib/validation";
 import { primaryImageUrl } from "../media/urls";
+import { recordOrderEvent } from "../notifications";
 
 export type OrderLineInput = { variantId: string; quantity: number };
 
@@ -210,6 +211,8 @@ export async function createOrder(args: {
       if (bonusUsed > 0) await applyBonus(tx, { customerId, amount: -bonusUsed, type: "REDEEM", orderId: order.id, note: number });
 
       await tx.customerInteraction.create({ data: { customerId, type: "SYSTEM", content: `Order ${number} placed (${total} UZS)` } });
+      // Same transaction as the order: the staff notification is queued if and only if the order is saved.
+      await recordOrderEvent(tx, { type: "order.new", orderId: order.id });
 
       return { id: order.id, number, publicToken: order.publicToken, total };
     },

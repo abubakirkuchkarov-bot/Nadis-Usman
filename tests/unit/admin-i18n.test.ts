@@ -12,6 +12,7 @@ const SOURCES = [
   "src/server/admin-action.ts",
   "src/server/admin-lang.ts",
   "src/server/products-io.ts",
+  "src/lib/staff-notify.ts",
 ];
 
 function files(p: string): string[] {

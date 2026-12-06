@@ -51,6 +51,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { href: "/admin/shipping", label: tk("Доставка"), perm: "shipping.edit", icon: "shipping" },
       { href: "/admin/settings", label: tk("Настройки"), perm: "settings.edit", icon: "settings" },
       { href: "/admin/staff", label: tk("Сотрудники и роли"), perm: "staff.edit", icon: "staff" },
+      { href: "/admin/notifications", label: tk("Telegram-уведомления"), perm: "staff.edit", icon: "telegram" },
       { href: "/admin/audit", label: tk("Журнал действий"), perm: "audit.view", icon: "audit" },
     ],
   },
@@ -77,6 +78,7 @@ const ICONS = {
   settings: <path {...p} d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19 12l1.8-1-1.5-3-2 .4-1.4-1.1L15.5 5h-3.2l-.4 2.3-1.5 1-2-.5-1.6 2.8L8.5 12l-1.6 1.4 1.6 2.8 2-.5 1.5 1 .4 2.3h3.2l.4-2.3 1.4-1 2 .4 1.5-3z" />,
   staff: <path {...p} d="M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM5 20c.9-3.6 3.6-5.5 7-5.5s6.1 1.9 7 5.5" />,
   audit: <path {...p} d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 8v4.5l3 2" />,
+  telegram: <path {...p} d="M20.5 4.5 3.5 11l6 2.3M20.5 4.5 17 19.5l-7.5-6.2M20.5 4.5l-11 8.8V18l2.9-2.8" />,
 };
 
 export type NavBadges = Partial<Record<NonNullable<Item["badge"]>, number>>;

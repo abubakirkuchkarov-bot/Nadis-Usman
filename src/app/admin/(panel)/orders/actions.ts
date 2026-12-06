@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { adminAction, zf } from "@/server/admin-action";
 import { changeOrderStatus } from "@/server/orders/status";
-import { notifyStatusChange } from "@/server/notifications";
+import { flushNotifications } from "@/server/notifications";
 import { prisma } from "@/server/db";
 import { ORDER_STATUSES } from "@/lib/order-status";
 
@@ -32,7 +32,7 @@ export const changeStatus = adminAction(
       carrier: i.carrier || undefined,
       restock: i.restock,
     });
-    after(() => notifyStatusChange(i.id, i.to));
+    after(flushNotifications);
     return { ok: true, message: tk("Статус обновлён") };
   },
 );

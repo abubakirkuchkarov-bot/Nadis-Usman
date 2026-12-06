@@ -72,12 +72,13 @@ DATABASE_URL="postgresql://…" OWNER_EMAIL="you@…" OWNER_PASSWORD="…" npm r
 
 ### Расписания (Vercel Schedules)
 
-`vercel.json` объявляет две задачи:
+`vercel.json` объявляет три задачи:
 
 | Имя | Когда | Что делает |
 |---|---|---|
 | `expire-reservations` | каждые 15 минут | отменяет неоплаченные заказы с истёкшим резервом и возвращает товар на склад |
 | `abandoned-carts` | каждый час | напоминает о брошенных корзинах (в Telegram, если клиент подключил бота) и присылает сводку владельцу |
+| `telegram-notifications` | каждые 15 минут | досылает Telegram-уведомления сотрудникам, которые не ушли сразу (Telegram был недоступен, токен ещё не задан) |
 
 Маршруты публичные и принимают только `Authorization: Bearer <CRON_SECRET>`: без переменной `CRON_SECRET` они отвечают 401. На тарифе Hobby задачи запускаются с разбросом до 15 минут. Проверка после деплоя:
 
@@ -93,10 +94,21 @@ vercel schedules executions list expire-reservations --since 1d
 
 ## 5. Telegram-бот
 
-1. @BotFather → `/newbot`. Сохраните токен (`TELEGRAM_BOT_TOKEN`) и имя бота без @ (`TELEGRAM_BOT_USERNAME`).
-2. Узнайте свой chat id: напишите боту `/start`, затем откройте `https://api.telegram.org/bot<TOKEN>/getUpdates` и найдите `"chat":{"id":…}`. Несколько id перечисляются через запятую в `TELEGRAM_OWNER_CHAT_IDS`.
-3. Придумайте `TELEGRAM_WEBHOOK_SECRET` (только буквы, цифры, `_` и `-`).
-4. После деплоя зарегистрируйте webhook:
+Бот магазина — @NadisOsman_bot. Он же отправляет уведомления о заказах сотрудникам.
+
+| Переменная | Значение |
+|---|---|
+| `TELEGRAM_BOT_TOKEN` | токен от @BotFather. Только в настройках Vercel и в локальном `.env`, никогда в Git |
+| `TELEGRAM_BOT_USERNAME` | `NadisOsman_bot` (без @): ссылки «Подключить Telegram» для клиентов и сотрудников |
+| `TELEGRAM_WEBHOOK_SECRET` | случайная строка из букв, цифр, `_` и `-` |
+| `TELEGRAM_OWNER_CHAT_IDS` | необязательно: chat id через запятую, получают все уведомления. Лучше подключать людей в админке |
+| `SESSION_SECRET` | уже задан (шаг 4): им подписываются ссылки подключения сотрудников |
+| `CRON_SECRET` | уже задан: задача `telegram-notifications` досылает очередь |
+| `APP_URL` | `https://…`: кнопка «Открыть заказ» в сообщении. Адреса `http://localhost` Telegram не принимает, поэтому локально кнопки нет |
+
+1. @BotFather → `/newbot` (или `/token` для существующего бота). Сохраните токен (`TELEGRAM_BOT_TOKEN`) и имя бота без @ (`TELEGRAM_BOT_USERNAME`).
+2. Придумайте `TELEGRAM_WEBHOOK_SECRET`.
+3. После деплоя зарегистрируйте webhook:
 
 ```bash
 curl -s "https://api.telegram.org/bot<TOKEN>/setWebhook" \
@@ -105,7 +117,9 @@ curl -s "https://api.telegram.org/bot<TOKEN>/setWebhook" \
   -d 'allowed_updates=["message"]'
 ```
 
-Проверьте в админке: Маркетинг → Telegram-бот → «токен задан». В журнале уведомлений появятся записи `SENT`.
+4. Админка → Магазин → Telegram-уведомления: подключите сотрудников по ссылке или по chat id, который бот присылает на `/id`. Подробно — [ADMIN.md](ADMIN.md#telegram-уведомления-сотрудникам). Нажмите «Отправить тестовое сообщение».
+
+Без webhook (например, локально) chat id можно узнать так: напишите боту `/start`, откройте `https://api.telegram.org/bot<TOKEN>/getUpdates` и найдите `"chat":{"id":…}`. Пока webhook зарегистрирован, `getUpdates` не работает.
 
 Оплата идёт в личный чат менеджера `@nadisosman` (`TELEGRAM_MANAGER_USERNAME`). Бот для этого не нужен.
 
@@ -120,7 +134,7 @@ curl -s "https://api.telegram.org/bot<TOKEN>/setWebhook" \
 - [ ] Вход в `/admin` под владельцем; создан хотя бы один сотрудник-менеджер
 - [ ] Товар создан, фото загружено (видно WebP-копии), остатки заданы, статус «Активен»
 - [ ] Тестовый заказ: номер `NDS-2026-…`, кнопка Telegram открывает чат @nadisosman с текстом заказа
-- [ ] Владелец получил уведомление о заказе в Telegram
+- [ ] Владелец и подключённые сотрудники получили уведомление о заказе в Telegram (Магазин → Telegram-уведомления → журнал: «доставлено»)
 - [ ] Подтверждение оплаты в админке; заказ появился в выручке на Dashboard
-- [ ] `vercel schedules list` показывает обе задачи
+- [ ] `vercel schedules list` показывает все три задачи
 - [ ] Юридические тексты (оферта, политика конфиденциальности, возврат) заменены реальными в Контент → Страницы

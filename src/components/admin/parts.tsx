@@ -32,11 +32,14 @@ export function Field({ label, name, defaultValue, type = "text", required, plac
   );
 }
 
-export function Check({ label, name, defaultChecked }: { label: string; name: string; defaultChecked?: boolean }) {
+export function Check({ label, name, defaultChecked, value, hint }: { label: string; name: string; defaultChecked?: boolean; value?: string; hint?: string }) {
   return (
-    <label className="flex items-center gap-2.5 text-[14px]">
-      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="size-4 accent-ink" />
-      {label}
+    <label className={`flex gap-2.5 text-[14px] ${hint ? "items-start" : "items-center"}`}>
+      <input type="checkbox" name={name} value={value} defaultChecked={defaultChecked} className={`size-4 accent-ink ${hint ? "mt-0.5" : ""}`} />
+      <span>
+        {label}
+        {hint && <span className="mt-0.5 block text-xs leading-snug text-muted">{hint}</span>}
+      </span>
     </label>
   );
 }

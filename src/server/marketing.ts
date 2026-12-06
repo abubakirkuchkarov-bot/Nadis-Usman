@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "./db";
-import { escapeHtml, notifyOwners, sendTelegram } from "./telegram/bot";
+import { escapeHtml, sendTelegram } from "./telegram/bot";
+import { notifyStaff } from "./notifications";
 import { getDictionary } from "@/lib/i18n";
 import { isLocale, tr } from "@/lib/i18n/config";
 
@@ -41,9 +42,10 @@ export async function notifyBackInStock(variantId: string) {
   }
   const pending = subs.length - sent;
   if (pending) {
-    await notifyOwners(
-      `📦 Снова в наличии <b>${escapeHtml(v.sku)}</b> (${escapeHtml(v.product.nameRu)}). Ждут уведомления: ${pending}. Свяжитесь с ними вручную.`,
+    await notifyStaff(
+      "MARKETING",
       "stock.back.pending",
+      `📦 Снова в наличии <b>${escapeHtml(v.sku)}</b> (${escapeHtml(v.product.nameRu)}). Ждут уведомления: ${pending}. Свяжитесь с ними вручную.`,
       { text: "Открыть список", url: `${appUrl()}/admin/marketing?tab=stock` },
     );
   }
@@ -76,7 +78,7 @@ export async function processAbandonedCarts(hours = 3) {
   const known = carts.filter((c) => c.customer && !c.customer.telegramChatId);
   if (known.length) {
     const lines = known.slice(0, 20).map((c) => `• ${escapeHtml(c.customer!.firstName ?? "")} ${escapeHtml(c.customer!.phone ?? "")} — ${c.items.length} поз.`);
-    await notifyOwners(`🛒 Брошенные корзины (${known.length}):\n${lines.join("\n")}`, "cart.abandoned.summary", { text: "Открыть", url: `${appUrl()}/admin/marketing?tab=carts` });
+    await notifyStaff("MARKETING", "cart.abandoned.summary", `🛒 Брошенные корзины (${known.length}):\n${lines.join("\n")}`, { text: "Открыть", url: `${appUrl()}/admin/marketing?tab=carts` });
   }
   return { found: carts.length, reminded };
 }

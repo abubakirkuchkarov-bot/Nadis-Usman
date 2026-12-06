@@ -7,6 +7,7 @@ import { applyBonus } from "../loyalty";
 import { getSetting } from "../settings";
 import { bonusToEarn } from "@/lib/pricing";
 import { audit } from "../audit";
+import { recordOrderEvent } from "../notifications";
 import type { OrderStatus, StaffRole } from "@/generated/prisma/enums";
 
 export type StatusActor = { id: string; role: StaffRole } | { system: true };
@@ -152,6 +153,7 @@ export async function changeOrderStatus(actor: StatusActor, input: StatusChangeI
     const updated = await tx.order.update({ where: { id: order.id }, data });
     await tx.orderStatusHistory.create({ data: { orderId: order.id, fromStatus: from, toStatus: input.to, staffId, note: input.note ?? "" } });
     await audit({ staffId, action: "order.status", entity: "Order", entityId: order.id, data: { from, to: input.to, note: input.note, payment: input.payment } }, tx);
+    await recordOrderEvent(tx, { type: "order.status", orderId: order.id, fromStatus: from, toStatus: input.to, actorId: staffId, note: input.note ?? "" });
     return { order: updated, from };
   }, { timeout: 20_000 });
 

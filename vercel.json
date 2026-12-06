@@ -8,6 +8,11 @@
       "path": "/api/cron/expire-reservations",
       "requestMethod": "GET"
     },
+    "telegram-notifications": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/cron/notifications",
+      "requestMethod": "GET"
+    },
     "abandoned-carts": {
       "schedule": "0 * * * *",
       "path": "/api/cron/abandoned-carts",

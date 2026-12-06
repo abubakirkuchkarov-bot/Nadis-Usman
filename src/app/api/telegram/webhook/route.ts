@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/server/db";
 import { safeEqual } from "@/server/auth/tokens";
 import { sendTelegram } from "@/server/telegram/bot";
-import { parseAccountLinkPayload } from "@/server/telegram/link-account";
+import { parseAccountLinkPayload, parseStaffLinkPayload } from "@/server/telegram/link-account";
+import { defaultNotify } from "@/lib/staff-notify";
+import { audit } from "@/server/audit";
 import { formatMoneyPlain } from "@/lib/format";
 import { isLocale, tr, type Locale } from "@/lib/i18n/config";
 
@@ -35,6 +37,26 @@ export async function POST(req: Request) {
 
   switch (cmd.split("@")[0]) {
     case "/start": {
+      // Staff member connecting work notifications (link from Admin → Telegram-уведомления).
+      // Not added to the customer mailing list.
+      if (arg?.startsWith("s_")) {
+        const staffId = parseStaffLinkPayload(arg);
+        const staff = staffId ? await prisma.staffUser.findUnique({ where: { id: staffId } }) : null;
+        if (!staff || !staff.isActive) {
+          await reply("Ссылка недействительна или устарела. Попросите владельца выдать новую в админке.");
+          break;
+        }
+        await prisma.$transaction([
+          prisma.staffUser.updateMany({ where: { telegramChatId: chatId, id: { not: staff.id } }, data: { telegramChatId: null } }),
+          prisma.staffUser.update({
+            where: { id: staff.id },
+            data: { telegramChatId: chatId, ...(staff.telegramNotify.length ? {} : { telegramNotify: defaultNotify(staff.role) }) },
+          }),
+        ]);
+        await audit({ staffId: staff.id, action: "staff.telegram.link", entity: "StaffUser", entityId: staff.id, data: { via: "bot" } });
+        await reply(`Готово, ${staff.name}: уведомления NADISOSMAN будут приходить в этот чат. Какие именно — настраивается в админке.`);
+        break;
+      }
       await prisma.telegramSubscriber.upsert({
         where: { chatId },
         create: { chatId, username: m.from?.username ?? null, firstName: m.from?.first_name ?? null, locale },
@@ -50,6 +72,10 @@ export async function POST(req: Request) {
       } else await reply(t.hi, { text: t.shop, url: `${appUrl()}/${locale}` });
       break;
     }
+    case "/id":
+      // Lets a staff member find their chat id for manual setup in the admin.
+      await reply(`Ваш chat id: ${chatId}`);
+      break;
     case "/stop":
       await prisma.telegramSubscriber.updateMany({ where: { chatId }, data: { subscribed: false } });
       await reply(t.stop);
