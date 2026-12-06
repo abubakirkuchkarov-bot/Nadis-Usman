@@ -30,10 +30,9 @@ export function Header({ promo, clothing }: { promo: { text: string; href: strin
   const L = (p: string) => `/${locale}${p}`;
   const nav = [
     { href: L("/new"), label: dict.nav.new },
-    { href: L("/clothing"), label: dict.nav.clothing, children: clothing },
-    { href: L("/c/namazniki"), label: dict.nav.namazniki },
-    { href: L("/sale"), label: dict.nav.sale, accent: true },
     { href: L("/bestsellers"), label: dict.nav.bestsellers },
+    { href: L("/clothing"), label: dict.nav.clothing, children: clothing },
+    { href: L("/sale"), label: dict.nav.sale, accent: true },
   ];
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
 
@@ -66,7 +65,7 @@ export function Header({ promo, clothing }: { promo: { text: string; href: strin
                     <ul className="space-y-3">
                       {n.children.map((c) => (
                         <li key={c.slug}>
-                          <Link href={L(`/c/${c.slug}`)} className="text-sm hover:text-taupe">{c.name}</Link>
+                          <Link href={L(`/c/${c.slug}`)} className="whitespace-nowrap text-sm hover:text-taupe">{c.name}</Link>
                         </li>
                       ))}
                       <li className="border-t border-line pt-3">
@@ -115,7 +114,7 @@ export function Header({ promo, clothing }: { promo: { text: string; href: strin
                   <li key={n.href}>
                     <Link className={`block py-4 text-lg ${n.accent ? "text-sale" : ""}`} href={n.href}>{n.label}</Link>
                     {n.children && n.children.length > 0 && (
-                      <ul className="-mt-2 mb-3 grid grid-cols-2 gap-2 pl-1">
+                      <ul className="-mt-2 mb-3 pl-1">
                         {n.children.map((c) => (
                           <li key={c.slug}><Link className="block py-1.5 text-sm text-ink-soft" href={L(`/c/${c.slug}`)}>{c.name}</Link></li>
                         ))}

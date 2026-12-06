@@ -10,15 +10,20 @@ import { PrismaClient } from "../src/generated/prisma/client";
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
 
+/**
+ * Store sections, in menu order. "Бестселлеры" is not a category: it is the
+ * /bestsellers page (products marked «Хит продаж» plus the best-selling ones),
+ * so a product keeps its own section and can also be a bestseller.
+ */
 const categories = [
-  { slug: "clothing", ru: "Одежда", uz: "Kiyimlar", en: "Clothing", parent: null, sort: 0 },
-  { slug: "dresses", ru: "Платья", uz: "Ko‘ylaklar", en: "Dresses", parent: "clothing", sort: 1 },
-  { slug: "abayas", ru: "Абаи", uz: "Abayalar", en: "Abayas", parent: "clothing", sort: 2 },
-  { slug: "tunics", ru: "Туники", uz: "Tunikalar", en: "Tunics", parent: "clothing", sort: 3 },
-  { slug: "skirts", ru: "Юбки", uz: "Yubkalar", en: "Skirts", parent: "clothing", sort: 4 },
-  { slug: "sets", ru: "Костюмы и комплекты", uz: "Kostyum va to‘plamlar", en: "Sets", parent: "clothing", sort: 5 },
-  { slug: "outerwear", ru: "Верхняя одежда", uz: "Ustki kiyimlar", en: "Outerwear", parent: "clothing", sort: 6 },
-  { slug: "namazniki", ru: "Намазники", uz: "Namozliklar", en: "Prayer wear", parent: null, sort: 10 },
+  { slug: "clothing", ru: "Каталог", uz: "Katalog", en: "Shop", parent: null, sort: 0 },
+  { slug: "namazniki-premium", ru: "Намазники премиум", uz: "Premium namozliklar", en: "Premium prayer wear", parent: "clothing", sort: 1 },
+  { slug: "namazniki", ru: "Намазники", uz: "Namozliklar", en: "Prayer wear", parent: "clothing", sort: 2 },
+  { slug: "sport", ru: "Спортивные костюмы", uz: "Sport kostyumlari", en: "Tracksuits", parent: "clothing", sort: 3 },
+  { slug: "basic", ru: "Базовые (Basic)", uz: "Bazaviy (Basic)", en: "Basics", parent: "clothing", sort: 4 },
+  { slug: "nikah", ru: "Платья для никяха", uz: "Nikoh ko‘ylaklari", en: "Nikah dresses", parent: "clothing", sort: 5 },
+  { slug: "abayas", ru: "Абаи", uz: "Abayalar", en: "Abayas", parent: "clothing", sort: 6 },
+  { slug: "headwear", ru: "Головные уборы", uz: "Bosh kiyimlar", en: "Headwear", parent: "clothing", sort: 7 },
 ];
 
 const colors = [

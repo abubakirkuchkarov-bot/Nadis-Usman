@@ -60,6 +60,7 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
           <Footer
             locale={locale}
             dict={dict}
+            sections={clothing}
             telegram={telegramUsername()}
             instagram={String(settings["store.instagram"] ?? "")}
             phone={String(settings["store.phone"] ?? "")}

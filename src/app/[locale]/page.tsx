@@ -29,11 +29,11 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
     activeBanners("HERO"),
     prisma.collection.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], take: 3 }),
     listProducts({ isNew: true, perPage: 8 }, locale),
-    listProducts({ categorySlugs: ["namazniki"], perPage: 4 }, locale),
+    listProducts({ categorySlugs: ["namazniki-premium", "namazniki"], perPage: 4 }, locale),
     listProducts({ bestsellers: true, perPage: 8 }, locale),
     listProducts({ onSale: true, perPage: 4 }, locale),
     listProducts({ sort: "popular", perPage: 4 }, locale),
-    prisma.category.findMany({ where: { isActive: true, parent: { slug: "clothing" } }, orderBy: { sortOrder: "asc" }, take: 6 }),
+    prisma.category.findMany({ where: { isActive: true, parent: { slug: "clothing" } }, orderBy: { sortOrder: "asc" }, take: 8 }),
     prisma.instagramPost.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" }, take: 6 }),
     contentBlocks(["home.hero.title", "home.hero.subtitle"]),
     getSetting("store.instagram"),
@@ -102,9 +102,10 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
       {categories.length > 0 && (
         <section className="container-x pt-20">
           <SectionHeader title={d.home.categories} href={L("/clothing")} linkLabel={d.common.viewAll} />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {categories.map((c) => (
-              <Link key={c.id} href={L(`/c/${c.slug}`)} className="group relative block aspect-[3/4] overflow-hidden bg-milk">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {categories.map((c, i) => (
+              // With an odd count the first section takes two cells, so the grid has no empty corner.
+              <Link key={c.id} href={L(`/c/${c.slug}`)} className={`group relative block overflow-hidden bg-milk ${i === 0 && categories.length % 2 === 1 ? "col-span-2 aspect-[3/2] lg:aspect-auto" : "aspect-[3/4]"}`}>
                 {c.imageUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={c.imageUrl} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-105" />

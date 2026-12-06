@@ -4,7 +4,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { IconInstagram, IconTelegram } from "../ui/icons";
 import { NewsletterForm } from "./newsletter-form";
 
-export function Footer({ locale, dict, telegram, instagram, phone, email }: { locale: Locale; dict: Dictionary; telegram: string; instagram: string; phone: string; email: string }) {
+export function Footer({ locale, dict, sections, telegram, instagram, phone, email }: { locale: Locale; dict: Dictionary; sections: { slug: string; name: string }[]; telegram: string; instagram: string; phone: string; email: string }) {
   const L = (p: string) => `/${locale}${p}`;
   return (
     <footer className="mt-24 bg-ink text-ivory">
@@ -21,10 +21,11 @@ export function Footer({ locale, dict, telegram, instagram, phone, email }: { lo
           <h3 className="eyebrow mb-5 text-ivory/60">{dict.footer.shop}</h3>
           <ul className="space-y-3 text-sm">
             <li><Link href={L("/new")} className="hover:underline">{dict.nav.new}</Link></li>
-            <li><Link href={L("/clothing")} className="hover:underline">{dict.nav.clothing}</Link></li>
-            <li><Link href={L("/c/namazniki")} className="hover:underline">{dict.nav.namazniki}</Link></li>
-            <li><Link href={L("/sale")} className="hover:underline">{dict.nav.sale}</Link></li>
             <li><Link href={L("/bestsellers")} className="hover:underline">{dict.nav.bestsellers}</Link></li>
+            {sections.map((s) => (
+              <li key={s.slug}><Link href={L(`/c/${s.slug}`)} className="hover:underline">{s.name}</Link></li>
+            ))}
+            <li><Link href={L("/sale")} className="hover:underline">{dict.nav.sale}</Link></li>
           </ul>
         </div>
         <div>
