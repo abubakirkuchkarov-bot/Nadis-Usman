@@ -27,7 +27,7 @@ export default async function BannersAdmin() {
             action={t("Изменить")}
             summary={
               <>
-                {b.imageUrl ? <img src={b.imageUrl} alt="" className="h-11 w-20 object-cover" /> : <span className="h-11 w-20 bg-milk" />}
+                {b.imageUrl || b.mobileImageUrl ? <img src={b.imageUrl || b.mobileImageUrl} alt="" className="h-11 w-20 object-cover" /> : <span className="h-11 w-20 bg-milk" />}
                 <span className="font-medium">{b.titleRu || t("(без заголовка)")}</span>
                 <span className="text-xs text-muted">{t(PL[b.placement])}</span>
                 {!b.isActive && <Pill tone="muted">{t("выключен")}</Pill>}
@@ -63,6 +63,7 @@ function BannerFields({ t, b }: { t: T; b?: B }) {
       <div className="grid gap-4 md:grid-cols-2">
         <ImageUrlField name="imageUrl" label={t("Изображение (десктоп)")} defaultValue={b?.imageUrl} folder="banners" />
         <ImageUrlField name="mobileImageUrl" label={t("Изображение (мобильный, необязательно)")} defaultValue={b?.mobileImageUrl} folder="banners" />
+        <p className="a-hint md:col-span-2">{t("Есть только вертикальное фото? Загрузите его в мобильное поле, а десктоп оставьте пустым: фото встанет рядом с текстом и не обрежется.")}</p>
       </div>
       <I18nFields label={t("Заголовок")} name="title" values={b && { ru: b.titleRu, uz: b.titleUz, en: b.titleEn }} />
       <I18nFields label={t("Подзаголовок")} name="subtitle" values={b && { ru: b.subtitleRu, uz: b.subtitleUz, en: b.subtitleEn }} />

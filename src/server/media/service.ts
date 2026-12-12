@@ -94,8 +94,13 @@ export async function deleteImage(imageId: string) {
   const img = await prisma.productImage.findUnique({ where: { id: imageId } });
   if (!img) return;
   await prisma.productImage.delete({ where: { id: imageId } });
-  const keys = [img.originalKey, ...Object.values((img.renditions as Record<string, string> | null) ?? {})];
-  await Promise.allSettled(keys.map((k) => storage().delete(k)));
+  const renditions = Object.values((img.renditions as Record<string, string> | null) ?? {});
+  // Placed orders show the photo as it was when ordered, so the file they link to must stay.
+  const used = renditions.length
+    ? await prisma.orderItem.findMany({ where: { OR: renditions.map((k) => ({ imageUrl: { endsWith: `/${k}` } })) }, select: { imageUrl: true }, distinct: ["imageUrl"] })
+    : [];
+  const unused = renditions.filter((k) => !used.some((o) => o.imageUrl?.endsWith(`/${k}`)));
+  await Promise.allSettled([img.originalKey, ...unused].map((k) => storage().delete(k)));
   if (img.isPrimary) {
     const next = await prisma.productImage.findFirst({ where: { productId: img.productId }, orderBy: { sortOrder: "asc" } });
     if (next) await prisma.productImage.update({ where: { id: next.id }, data: { isPrimary: true } });

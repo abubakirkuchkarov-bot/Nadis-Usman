@@ -44,11 +44,11 @@ export function Header({ promo, clothing }: { promo: { text: string; href: strin
         </Link>
       )}
       <header className={`sticky top-0 z-40 border-b transition-colors duration-300 ${scrolled ? "border-line bg-ivory/95 backdrop-blur" : "border-transparent bg-ivory"}`}>
-        <div className="container-x flex h-16 items-center gap-4 lg:h-[72px]">
+        <div className="container-x flex h-16 items-center gap-2 sm:gap-4 lg:h-[72px]">
           <button className="-ml-2 grid size-10 place-items-center xl:hidden" onClick={() => setMenuOpen(true)} aria-label={dict.nav.menu}>
             <IconMenu />
           </button>
-          <Link href={L("")} className="font-display text-[22px] tracking-[0.22em] sm:text-2xl xl:mr-8" aria-label="NADISOSMAN — home">
+          <Link href={L("")} className="whitespace-nowrap font-display text-[clamp(16px,5.4vw,22px)] tracking-[0.16em] sm:text-2xl sm:tracking-[0.22em] xl:mr-8" aria-label="NADISOSMAN — home">
             NADISOSMAN
           </Link>
           <nav className="hidden flex-1 items-center gap-7 xl:flex" aria-label="Main">

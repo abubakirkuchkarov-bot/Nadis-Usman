@@ -9,6 +9,8 @@ import { ProductRail, SectionHeader } from "@/components/store/sections";
 import { NewsletterForm } from "@/components/store/newsletter-form";
 import { pageMeta } from "@/lib/seo";
 import { getSetting } from "@/server/settings";
+import { FindUs } from "@/components/store/find-us";
+import { readLocation } from "@/lib/store-location";
 import { IconInstagram } from "@/components/ui/icons";
 
 
@@ -25,7 +27,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
   const d = getDictionary(locale);
   const L = (p: string) => `/${locale}${p}`;
 
-  const [hero, collections, fresh, namaz, best, sale, rec, categories, insta, blocks, instagramUrl] = await Promise.all([
+  const [hero, collections, fresh, namaz, best, sale, rec, categories, insta, blocks, instagramUrl, phone, locationRaw] = await Promise.all([
     activeBanners("HERO"),
     prisma.collection.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], take: 3 }),
     listProducts({ isNew: true, perPage: 8 }, locale),
@@ -37,13 +39,18 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
     prisma.instagramPost.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" }, take: 6 }),
     contentBlocks(["home.hero.title", "home.hero.subtitle"]),
     getSetting("store.instagram"),
+    getSetting("store.phone"),
+    getSetting("store.location"),
   ]);
 
+  const location = readLocation(locationRaw);
   const h = hero[0];
   const heroTitle = (h && tr(h, "title", locale)) || tr(blocks.get("home.hero.title") ?? {}, "value", locale) || d.home.heroTitle;
   const heroSub = (h && tr(h, "subtitle", locale)) || tr(blocks.get("home.hero.subtitle") ?? {}, "value", locale) || d.home.heroSubtitle;
   const heroCta = (h && tr(h, "cta", locale)) || d.home.heroCta;
   const heroHref = h?.href || L("/new");
+  // A banner with only a vertical photo: shown whole beside the text (above it on phones), never cropped to a wide strip.
+  const heroTall = h && !h.imageUrl ? h.mobileImageUrl : "";
 
   return (
     <>
@@ -57,11 +64,17 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
         ) : (
           <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_70%_20%,#efe4d4_0%,transparent_60%),radial-gradient(ellipse_at_10%_90%,#e9dccb_0%,transparent_55%)]" />
         )}
+        {heroTall && (
+          <div className="relative aspect-[4/5] sm:aspect-square lg:absolute lg:inset-y-0 lg:right-0 lg:aspect-auto lg:w-[46%]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={heroTall} alt="" fetchPriority="high" className="absolute inset-0 size-full object-cover object-bottom" />
+          </div>
+        )}
         {h?.imageUrl && <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/55 via-ink/10 to-transparent" />}
-        <div className={`container-x flex min-h-[78svh] flex-col justify-end pb-14 pt-24 sm:pb-20 ${h?.imageUrl ? "text-ivory" : ""}`}>
+        <div className={`container-x flex flex-col justify-end pb-14 sm:pb-20 ${heroTall ? "pt-10 lg:min-h-[78svh] lg:pt-24" : "min-h-[78svh] pt-24"} ${h?.imageUrl ? "text-ivory" : ""}`}>
           <p className="eyebrow mb-5 animate-fade-up !text-current opacity-80">NADISOSMAN · {new Date().getFullYear()}</p>
-          <h1 className="h-display max-w-4xl animate-fade-up [animation-delay:80ms]">{heroTitle}</h1>
-          <p className="mt-6 max-w-xl animate-fade-up text-base leading-relaxed opacity-85 [animation-delay:160ms] sm:text-lg">{heroSub}</p>
+          <h1 className={`h-display animate-fade-up ${heroTall ? "lg:max-w-[50%]" : "max-w-4xl"} [animation-delay:80ms]`}>{heroTitle}</h1>
+          <p className={`mt-6 max-w-xl animate-fade-up text-base leading-relaxed opacity-85 [animation-delay:160ms] sm:text-lg ${heroTall ? "lg:max-w-[42%]" : ""}`}>{heroSub}</p>
           <div className="mt-9 flex animate-fade-up flex-wrap gap-3 [animation-delay:240ms]">
             <Link href={heroHref} className={h?.imageUrl ? "btn-light" : "btn-primary"}>{heroCta}</Link>
             <Link href={L("/c/namazniki")} className={h?.imageUrl ? "btn border border-ivory text-ivory hover:bg-ivory hover:text-ink" : "btn-outline"}>{d.nav.namazniki}</Link>
@@ -119,7 +132,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
 
       {namaz.items.length > 0 && (
         <section className="mt-20 bg-milk py-20">
-          <div className="container-x grid gap-10 lg:grid-cols-[1fr_2.2fr] lg:items-center">
+          <div className="container-x grid grid-cols-1 gap-10 lg:grid-cols-[1fr_2.2fr] lg:items-center">
             <div className="max-w-md">
               <p className="eyebrow mb-3">NADISOSMAN</p>
               <h2 className="h-section">{d.home.namazniki}</h2>
@@ -178,6 +191,13 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
           </div>
         </div>
       </section>
+
+      {/* Shop address */}
+      {location && (
+        <section className="container-x pt-20">
+          <FindUs location={location} locale={locale} dict={d} phone={phone} instagram={instagramUrl} />
+        </section>
+      )}
 
       {/* Instagram */}
       {(insta.length > 0 || instagramUrl) && (

@@ -106,6 +106,17 @@ const ru = {
     newsletterConsent: "Я согласна получать рассылку. Отписаться можно в любой момент.",
     newsletterDone: "Спасибо! Вы подписаны.",
   },
+  findUs: {
+    title: "Найдите нас",
+    hours: "Часы работы",
+    openNow: "Сейчас открыто",
+    closedNow: "Сейчас закрыто",
+    dayOff: "выходной",
+    days: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
+    route: "Построить маршрут",
+    routeGoogle: "Открыть в Google Maps",
+    map: "Карта: магазин NADISOSMAN",
+  },
   catalog: {
     newTitle: "Новинки",
     saleTitle: "Скидки",
@@ -115,7 +126,7 @@ const ru = {
     searchPlaceholder: "Платье, абая, намазник…",
     noResults: "Ничего не найдено. Попробуйте изменить фильтры.",
     emptySection: "Скоро здесь появятся новые модели.",
-    count: "{n} товаров",
+    count: "Товаров: {n}",
   },
   product: {
     chooseVariant: "Выберите цвет и размер",

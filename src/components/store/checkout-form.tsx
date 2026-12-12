@@ -78,6 +78,7 @@ export function CheckoutForm({ countries, customer, maxRedeemPercent }: { countr
   if (!cart.lines.length)
     return (
       <div className="container-x flex flex-col items-center gap-6 py-28 text-center">
+        <h1 className="font-display text-4xl font-light">{dict.checkout.title}</h1>
         <p className="text-muted">{dict.cart.empty}</p>
         <Link href={`/${locale}/new`} className="btn-primary">{dict.cart.emptyCta}</Link>
       </div>

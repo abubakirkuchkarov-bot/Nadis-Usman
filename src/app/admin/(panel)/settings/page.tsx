@@ -6,9 +6,10 @@ import { storageMode } from "@/server/media/storage";
 import { getAdminLang, adminTitle } from "@/server/admin-lang";
 import { makeT } from "@/lib/admin-i18n";
 import { siteUrl } from "@/lib/seo";
-import { PageTitle, Field, Pill } from "@/components/admin/parts";
+import { readLocation } from "@/lib/store-location";
+import { PageTitle, Field, I18nFields, Pill } from "@/components/admin/parts";
 import { ActionForm } from "@/components/admin/ui";
-import { saveSettings } from "./actions";
+import { saveLocation, saveSettings } from "./actions";
 
 export const generateMetadata = adminTitle("Настройки");
 
@@ -16,6 +17,8 @@ export default async function SettingsAdmin() {
   await requireStaffPage("settings.edit");
   const t = makeT(await getAdminLang());
   const s = await getAllSettings();
+  const loc = readLocation(s["store.location"]);
+  const days = [t("Пн"), t("Вт"), t("Ср"), t("Чт"), t("Пт"), t("Сб"), t("Вс")];
   const env: [string, string, boolean][] = [
     [t("Адрес сайта (APP_URL)"), siteUrl(), Boolean(process.env.APP_URL)],
     [t("Telegram менеджера для оплаты"), `@${telegramUsername()}`, true],
@@ -48,6 +51,22 @@ export default async function SettingsAdmin() {
             <Field label={t("Корзина «брошена» через, ч")} name="abandonedCartHours" type="number" min={1} defaultValue={Number(s["marketing.abandonedCartHours"])} />
           </div>
         </div>
+      </ActionForm>
+      <ActionForm action={saveLocation} submit={t("Сохранить адрес")} className="a-card mb-6 space-y-5">
+        <div>
+          <h2 className="a-h2 mb-1">{t("Адрес магазина")}</h2>
+          <p className="a-hint">{t("Блок «Найдите нас» на главной и в контактах. Пока адрес на русском пустой, блок скрыт.")}</p>
+        </div>
+        <I18nFields label={t("Адрес")} name="address" values={{ ru: loc?.addressRu, uz: loc?.addressUz, en: loc?.addressEn }} />
+        <I18nFields label={t("Ориентир")} name="landmark" values={{ ru: loc?.landmarkRu, uz: loc?.landmarkUz, en: loc?.landmarkEn }} />
+        <Field label={t("Точка на карте")} name="point" defaultValue={loc?.lat != null ? `${loc.lat}, ${loc.lon}` : ""} placeholder="41.311, 69.279" hint={t("Координаты или полная ссылка из Яндекс Карт или Google Maps")} />
+        <fieldset>
+          <legend className="a-label">{t("Часы работы")}</legend>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+            {days.map((label, i) => <Field key={i} label={label} name={`day${i}`} defaultValue={loc?.hours[i]} placeholder="10:00–22:00" />)}
+          </div>
+          <p className="a-hint mt-2">{t("Выходной — оставьте поле пустым.")}</p>
+        </fieldset>
       </ActionForm>
       <section className="a-card overflow-x-auto">
         <h2 className="a-h2">{t("Интеграции (переменные окружения)")}</h2>

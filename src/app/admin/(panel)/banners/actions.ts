@@ -20,7 +20,7 @@ const safeUrl = (u: string) => !u || u.startsWith("/") || /^https:\/\//.test(u);
 export const saveBanner = adminAction("banners.edit", schema, async (i) => {
   const { id, ...data } = i as z.output<typeof schema> & Record<string, string>;
   for (const k of ["href", "imageUrl", "mobileImageUrl"] as const) if (!safeUrl(data[k])) throw new AppError(tk("Ссылки: относительные (/ru/sale) или https://"), 422);
-  if (data.placement === "HERO" && !data.imageUrl) throw new AppError(tk("Для главного баннера нужно изображение"), 422);
+  if (data.placement === "HERO" && !data.imageUrl && !data.mobileImageUrl) throw new AppError(tk("Для главного баннера нужно изображение"), 422);
   if (id) await prisma.banner.update({ where: { id }, data });
   else await prisma.banner.create({ data });
   revalidatePath("/", "layout");

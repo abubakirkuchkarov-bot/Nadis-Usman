@@ -108,6 +108,17 @@ const en: Dictionary = {
     newsletterConsent: "I agree to receive newsletters. You can unsubscribe at any time.",
     newsletterDone: "Thank you! You are subscribed.",
   },
+  findUs: {
+    title: "Find us",
+    hours: "Opening hours",
+    openNow: "Open now",
+    closedNow: "Closed now",
+    dayOff: "closed",
+    days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    route: "Get directions",
+    routeGoogle: "Open in Google Maps",
+    map: "Map: NADISOSMAN shop",
+  },
   catalog: {
     newTitle: "New in",
     saleTitle: "Sale",
@@ -117,7 +128,7 @@ const en: Dictionary = {
     searchPlaceholder: "Dress, abaya, prayer set…",
     noResults: "Nothing found. Try changing the filters.",
     emptySection: "New pieces are coming here soon.",
-    count: "{n} items",
+    count: "Items: {n}",
   },
   product: {
     chooseVariant: "Choose a colour and size",

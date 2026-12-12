@@ -108,6 +108,17 @@ const uz: Dictionary = {
     newsletterConsent: "Xabarnomalar olishga roziman. Istalgan vaqtda obunani bekor qilish mumkin.",
     newsletterDone: "Rahmat! Siz obuna bo‘ldingiz.",
   },
+  findUs: {
+    title: "Bizni toping",
+    hours: "Ish vaqti",
+    openNow: "Hozir ochiq",
+    closedNow: "Hozir yopiq",
+    dayOff: "dam olish kuni",
+    days: ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"],
+    route: "Yo‘nalishni ko‘rish",
+    routeGoogle: "Google Maps’da ochish",
+    map: "Xarita: NADISOSMAN do‘koni",
+  },
   catalog: {
     newTitle: "Yangiliklar",
     saleTitle: "Chegirmalar",

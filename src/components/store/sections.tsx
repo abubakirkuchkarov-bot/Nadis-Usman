@@ -7,7 +7,7 @@ import { IconArrow } from "../ui/icons";
 
 export function SectionHeader({ eyebrow, title, href, linkLabel }: { eyebrow?: string; title: string; href?: string; linkLabel?: string }) {
   return (
-    <div className="mb-8 flex items-end justify-between gap-4">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
       <div>
         {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
         <h2 className="h-section">{title}</h2>

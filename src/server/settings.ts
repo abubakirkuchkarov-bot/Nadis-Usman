@@ -7,7 +7,8 @@ export const DEFAULT_SETTINGS = {
   "store.phone": "",
   "store.email": "",
   "store.instagram": "https://instagram.com/nadisosman_uzb",
-  "store.address": "",
+  /** JSON, see src/lib/store-location.ts */
+  "store.location": "",
   "orders.reservationHours": 48,
   "orders.maxQuantityPerItem": 10,
   "loyalty.enabled": true,

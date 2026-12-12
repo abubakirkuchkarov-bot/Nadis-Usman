@@ -12,6 +12,7 @@ import { Footer } from "@/components/store/footer";
 import { getCustomer } from "@/server/auth/customer";
 import { activeBanners, navCategories } from "@/server/catalog";
 import { getAllSettings } from "@/server/settings";
+import { readLocation } from "@/lib/store-location";
 import { siteUrl } from "@/lib/seo";
 import { telegramUsername } from "@/server/telegram/link";
 
@@ -44,6 +45,7 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
   const [customer, strip, cats, settings] = await Promise.all([getCustomer(), activeBanners("PROMO_STRIP"), navCategories(), getAllSettings()]);
   const clothingParent = cats.find((c) => c.slug === "clothing");
   const clothing = cats.filter((c) => clothingParent && c.parentId === clothingParent.id).map((c) => ({ slug: c.slug, name: tr(c, "name", locale) }));
+  const location = readLocation(settings["store.location"]);
   const promo = strip[0] ? { text: tr(strip[0], "title", locale), href: strip[0].href } : null;
   const ga = process.env.NEXT_PUBLIC_GA4_ID;
   const pixel = process.env.NEXT_PUBLIC_META_PIXEL_ID;
@@ -65,6 +67,7 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/[l
             instagram={String(settings["store.instagram"] ?? "")}
             phone={String(settings["store.phone"] ?? "")}
             email={String(settings["store.email"] ?? "")}
+            address={location ? tr(location, "address", locale) : ""}
           />
           <Analytics ga={ga} pixel={pixel} />
         </StoreProvider>

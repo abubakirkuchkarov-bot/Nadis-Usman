@@ -4,7 +4,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { IconInstagram, IconTelegram } from "../ui/icons";
 import { NewsletterForm } from "./newsletter-form";
 
-export function Footer({ locale, dict, sections, telegram, instagram, phone, email }: { locale: Locale; dict: Dictionary; sections: { slug: string; name: string }[]; telegram: string; instagram: string; phone: string; email: string }) {
+export function Footer({ locale, dict, sections, telegram, instagram, phone, email, address }: { locale: Locale; dict: Dictionary; sections: { slug: string; name: string }[]; telegram: string; instagram: string; phone: string; email: string; address: string }) {
   const L = (p: string) => `/${locale}${p}`;
   return (
     <footer className="mt-24 bg-ink text-ivory">
@@ -44,6 +44,7 @@ export function Footer({ locale, dict, sections, telegram, instagram, phone, ema
           <NewsletterForm dark />
           <ul className="space-y-1 pt-2 text-sm text-ivory/70">
             <li><a className="hover:underline" href={`https://t.me/${telegram}`} target="_blank" rel="noopener noreferrer">{dict.footer.writeTelegram}: @{telegram}</a></li>
+            {address && <li><Link className="hover:underline" href={L("/pages/contacts")}>{address}</Link></li>}
             {phone && <li><a className="hover:underline" href={`tel:${phone.replace(/\s/g, "")}`}>{phone}</a></li>}
             {email && <li><a className="hover:underline" href={`mailto:${email}`}>{email}</a></li>}
           </ul>
