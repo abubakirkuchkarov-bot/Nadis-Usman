@@ -34,6 +34,8 @@ DATABASE_URL="postgresql://…" OWNER_EMAIL="you@…" OWNER_PASSWORD="…" npm r
 
 Демо-товары в production не загружайте.
 
+Владелец: `npm run owner:production` создаёт учётную запись владельца в боевой базе или меняет её пароль. Пароль вводится с клавиатуры и нигде не сохраняется.
+
 ## 3. Хранилище фото
 
 ### Вариант А: Neon Object Storage (используется сейчас)
