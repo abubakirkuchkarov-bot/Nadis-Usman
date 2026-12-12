@@ -1,0 +1,13 @@
+# Never upload secrets, the local database or local photos with `vercel deploy`.
+.env
+.env.*
+.local
+.claude
+.video
+video
+tests
+test-results
+playwright-report
+.next
+node_modules
+tsconfig.tsbuildinfo
