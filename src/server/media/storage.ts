@@ -40,14 +40,31 @@ const localStorage: Storage = {
   },
 };
 
+/**
+ * Connection settings: S3_* when set by hand, otherwise the AWS_* variables that the
+ * Neon integration on Vercel provides (and rotates) itself. Neon supports path-style only.
+ */
+export function s3Config() {
+  const own = Boolean(process.env.S3_ACCESS_KEY_ID);
+  const env = process.env;
+  return {
+    region: (own ? env.S3_REGION : env.AWS_REGION) || "auto",
+    endpoint: (own ? env.S3_ENDPOINT : env.AWS_ENDPOINT_URL_S3) || undefined,
+    forcePathStyle: own ? env.S3_FORCE_PATH_STYLE === "true" : true,
+    accessKeyId: own ? env.S3_ACCESS_KEY_ID : env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: own ? env.S3_SECRET_ACCESS_KEY : env.AWS_SECRET_ACCESS_KEY,
+  };
+}
+
 let s3: S3Client | null = null;
 function s3Client(): S3Client {
   if (!s3) {
+    const { accessKeyId, secretAccessKey, ...c } = s3Config();
     s3 = new S3Client({
-      region: process.env.S3_REGION || "auto",
-      endpoint: process.env.S3_ENDPOINT || undefined,
-      forcePathStyle: process.env.S3_FORCE_PATH_STYLE === "true",
-      credentials: { accessKeyId: process.env.S3_ACCESS_KEY_ID!, secretAccessKey: process.env.S3_SECRET_ACCESS_KEY! },
+      ...c,
+      // The browser PUTs to presigned URLs without computing the SDK's default checksum.
+      requestChecksumCalculation: "WHEN_REQUIRED",
+      credentials: { accessKeyId: accessKeyId!, secretAccessKey: secretAccessKey! },
     });
   }
   return s3;
@@ -79,7 +96,9 @@ const s3Storage: Storage = {
 
 export function storage(): Storage {
   if (process.env.STORAGE_DRIVER === "s3") {
-    for (const k of ["S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"]) if (!process.env[k]) throw new Error(`${k} is not set`);
+    const c = s3Config();
+    if (!process.env.S3_BUCKET) throw new Error("S3_BUCKET is not set");
+    if (!c.accessKeyId || !c.secretAccessKey) throw new Error("S3 credentials are not set");
     return s3Storage;
   }
   if (process.env.VERCEL && process.env.NODE_ENV === "production") {

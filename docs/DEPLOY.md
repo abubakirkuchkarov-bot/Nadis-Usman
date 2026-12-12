@@ -34,7 +34,13 @@ DATABASE_URL="postgresql://…" OWNER_EMAIL="you@…" OWNER_PASSWORD="…" npm r
 
 Демо-товары в production не загружайте.
 
-## 3. Хранилище фото (пример: Cloudflare R2)
+## 3. Хранилище фото
+
+### Вариант А: Neon Object Storage (используется сейчас)
+
+Подключается вместе с базой Neon: ключи `AWS_*` интеграция добавляет в Vercel сама. Задайте только `STORAGE_DRIVER=s3` и `S3_BUCKET`, остальные `S3_*` оставьте пустыми. Bucket приватный, фото отдаёт сам сайт (`/media/public/…`) через кэш Vercel. Для загрузки фото из админки в bucket нужен CORS (JSON ниже). Бесплатно: 5 ГБ файлов и 5 ГБ трафика в месяц на проект.
+
+### Вариант Б: Cloudflare R2
 
 1. Создайте bucket, например `nadisosman-media`.
 2. Откройте публичный доступ (r2.dev или свой поддомен, например `media.nadisosman.uz`). Это URL для `S3_PUBLIC_URL`.
