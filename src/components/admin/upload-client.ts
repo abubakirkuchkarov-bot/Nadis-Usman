@@ -24,6 +24,19 @@ export async function json(url: string, method: string, body?: unknown) {
   return data;
 }
 
+/** Uploads one photo to a product: straight to S3 when it is configured, otherwise through the server. Returns the image id. */
+export async function uploadProductPhoto(productId: string, file: File, colorId: string | null, onProgress: (p: number) => void): Promise<string> {
+  const pre = await json(`/api/admin/products/${productId}/images/presign`, "POST", { name: file.name, type: file.type, size: file.size });
+  if (pre.mode === "s3") {
+    await xhr("PUT", pre.url, file, onProgress, { "content-type": pre.contentType });
+    return (await json(`/api/admin/products/${productId}/images/complete`, "POST", { key: pre.key, name: file.name, colorId })).id;
+  }
+  const fd = new FormData();
+  fd.append("file", file);
+  if (colorId) fd.append("colorId", colorId);
+  return ((await xhr("POST", `/api/admin/products/${productId}/images`, fd, onProgress)) as { id: string }).id;
+}
+
 export function xhr(method: string, url: string, body: XMLHttpRequestBodyInit, onProgress: (p: number) => void, headers: Record<string, string> = {}) {
   return new Promise<unknown>((resolve, reject) => {
     const r = new XMLHttpRequest();

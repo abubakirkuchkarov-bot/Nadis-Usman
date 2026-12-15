@@ -28,27 +28,49 @@ function productionUrl(): string {
 }
 
 let muted = false;
+let prompt = "";
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: process.stdin.isTTY });
 const out = rl as unknown as { _writeToOutput?: (s: string) => void };
 const write = out._writeToOutput?.bind(rl);
-out._writeToOutput = (s) => { if (!muted || s.includes("\n")) write?.(s); };
+// While a password is typed, only the question and line breaks reach the screen.
+out._writeToOutput = (s) => {
+  if (!muted || !s.trim()) write?.(muted ? s.replace(/[^\r\n]/g, "") : s);
+  else if (s.startsWith(prompt)) write?.(prompt);
+};
 const lines = rl[Symbol.asyncIterator]();
 async function ask(question: string, hidden = false) {
-  process.stdout.write(question);
+  prompt = question;
+  rl.setPrompt(question);
   muted = hidden;
-  const { value } = await lines.next();
+  rl.prompt();
+  const { value, done } = await lines.next();
   muted = false;
-  return String(value ?? "").trim();
+  if (done) throw new Error("Ввод прерван");
+  return String(value).trim();
+}
+
+async function askEmail() {
+  for (;;) {
+    const email = (await ask("E-mail владельца: ")).toLowerCase();
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return email;
+    console.log("Неверный e-mail. Нужен значок @, например: name@gmail.com. Попробуйте ещё раз.");
+  }
+}
+
+async function askPassword() {
+  for (;;) {
+    const password = await ask("Новый пароль (не меньше 12 символов, на экране не виден): ", true);
+    if (password.length < 12) console.log("Пароль короче 12 символов. Попробуйте ещё раз.");
+    else if ((await ask("Повторите пароль: ", true)) !== password) console.log("Пароли не совпали. Попробуйте ещё раз.");
+    else return password;
+  }
 }
 
 async function main() {
   const url = process.argv.includes("--local") ? process.env.DATABASE_URL! : productionUrl();
   console.log(`База: ${new URL(url).hostname}`);
-  const email = (await ask("E-mail владельца: ")).toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Неверный e-mail");
-  const password = await ask("Новый пароль (не меньше 12 символов, на экране не виден): ", true);
-  if (password.length < 12) throw new Error("Пароль короче 12 символов");
-  if ((await ask("Повторите пароль: ", true)) !== password) throw new Error("Пароли не совпали");
+  const email = await askEmail();
+  const password = await askPassword();
 
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
   try {

@@ -114,6 +114,8 @@ vercel schedules executions list expire-reservations --since 1d
 | `CRON_SECRET` | уже задан: задача `telegram-notifications` досылает очередь |
 | `APP_URL` | `https://…`: кнопка «Открыть заказ» в сообщении. Адреса `http://localhost` Telegram не принимает, поэтому локально кнопки нет |
 
+Быстрый путь: если токен и имя бота уже есть в локальном `.env`, выполните `npm run telegram:production` (с другим доменом: `npm run telegram:production -- https://домен`). Команда сохранит переменные на Vercel, обновит сайт, зарегистрирует webhook и подключит владельца, чей Telegram уже подключён в локальной копии. Ниже то же вручную.
+
 1. @BotFather → `/newbot` (или `/token` для существующего бота). Сохраните токен (`TELEGRAM_BOT_TOKEN`) и имя бота без @ (`TELEGRAM_BOT_USERNAME`).
 2. Придумайте `TELEGRAM_WEBHOOK_SECRET`.
 3. После деплоя зарегистрируйте webhook:

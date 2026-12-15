@@ -59,7 +59,8 @@ export default async function EditProduct({ params, searchParams }: PageProps<"/
         <Link href="/admin/products" className="a-btn-ghost">← {t("К списку")}</Link>
         {p.status === "ACTIVE" && <a href={`/${lang}/p/${p.slug}`} target="_blank" rel="noopener" className="a-btn-ghost">{t("Открыть на сайте")} ↗</a>}
       </PageTitle>
-      {sp.created && <p className="mb-6 border border-ok/30 bg-ok/5 px-4 py-3 text-sm text-ok">{t("Товар создан. Теперь загрузите фото и укажите остатки.")}</p>}
+      {sp.created && <p className="mb-6 border border-ok/30 bg-ok/5 px-4 py-3 text-sm text-ok">{t("Товар создан. Теперь укажите остатки: сколько штук каждого размера есть в наличии.")}</p>}
+      {Number(sp.photosFailed) > 0 && <p className="mb-6 border border-sale/30 bg-sale/5 px-4 py-3 text-sm text-sale">{t("Не загрузилось фото: {n}. Добавьте их ещё раз в блоке «Фото».", { n: Number(sp.photosFailed) })}</p>}
 
       <Section title={t("Фото")} hint={t("Перетащите фото сюда. Порядок меняется перетаскиванием, первое фото — главное. Фото можно привязать к цвету.")}>
         <ImageManager productId={p.id} colors={colorsForImages} maxMb={Number(process.env.MAX_UPLOAD_MB) || maxMb} canEdit={canEdit} />

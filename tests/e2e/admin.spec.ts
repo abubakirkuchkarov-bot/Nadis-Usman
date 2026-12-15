@@ -55,3 +55,45 @@ test("photo studio: upload, unmatched photo waits in the inbox, delete", async (
   await page.getByRole("button", { name: /^Удалить \(1\)$/ }).click();
   await expect(tile).toHaveCount(0);
 });
+
+test("new product: photos are added in the form, fields survive an error", async ({ page }) => {
+  test.skip(!process.env.OWNER_PASSWORD, "OWNER_PASSWORD not set");
+  await page.goto("/admin/login");
+  await page.locator('input[type="email"]').fill(process.env.OWNER_EMAIL || "owner@nadisosman.local");
+  await page.locator('input[type="password"]').fill(process.env.OWNER_PASSWORD!);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/admin$/);
+
+  await page.goto("/admin/products/new");
+  const photo = (background: string) => sharp({ create: { width: 600, height: 800, channels: 3, background } }).jpeg().toBuffer();
+  await page.locator('main input[type="file"]').setInputFiles([
+    { name: "first.jpg", mimeType: "image/jpeg", buffer: await photo("#884422") },
+    { name: "second.jpg", mimeType: "image/jpeg", buffer: await photo("#224488") },
+    { name: "extra.jpg", mimeType: "image/jpeg", buffer: await photo("#228844") },
+  ]);
+  await page.getByRole("button", { name: "Убрать фото extra.jpg" }).click();
+  await page.locator('[name="categoryId"]').selectOption({ index: 1 });
+  await expect(page.locator('[name="sku"]')).toHaveValue(/^NDS-[A-Z]{2,4}-\d{3,}$/);
+  const sku = `NDS-E2E-${Date.now() % 1_000_000}`;
+  await page.locator('[name="sku"]').fill(sku);
+  await page.locator('[name="categoryId"]').selectOption({ index: 2 });
+  await expect(page.locator('[name="sku"]'), "a typed SKU is kept").toHaveValue(sku);
+  await page.locator('[name="nameRu"]').fill("Тест E2E");
+  await page.locator('[name="price"]').fill("100000");
+  await page.getByRole("button", { name: "Создать товар" }).click();
+  await expect(page.locator("main form").getByRole("alert")).toContainText("Выберите хотя бы один цвет");
+  await expect(page.locator('[name="nameRu"]')).toHaveValue("Тест E2E");
+
+  await page.locator('[name="colors[]"]').first().check();
+  await page.locator('[name="sizes[]"]').first().check();
+  await page.getByRole("button", { name: "Создать товар" }).click();
+  await expect(page).toHaveURL(/created=1$/, { timeout: 60_000 });
+  const gallery = page.locator("main li[draggable]");
+  await expect(gallery).toHaveCount(2);
+  await expect(gallery.first()).toContainText("first.jpg");
+  await expect(gallery.first()).toContainText("Главное");
+
+  page.on("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Удалить товар" }).click();
+  await expect(page).toHaveURL(/\/admin\/products$/);
+});

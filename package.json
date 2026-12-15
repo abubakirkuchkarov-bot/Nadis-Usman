@@ -13,6 +13,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "owner:production": "tsx prisma/production-owner.ts",
+    "telegram:production": "tsx prisma/production-telegram.ts",
     "postinstall": "prisma generate",
     "seed:demo": "node --conditions=react-server --import tsx prisma/seed-demo.ts"
   },

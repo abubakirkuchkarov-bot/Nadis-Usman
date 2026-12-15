@@ -28,3 +28,27 @@ export function slugify(input: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 80);
 }
+
+const NUMBERED = /^NDS-([A-Z]{2,4})-(\d{1,5})$/;
+
+/**
+ * Next free product SKU for a category, e.g. NDS-NK-004. The code (NK) is the one the category's
+ * products already use; a category without such products gets one made from its slug that no other
+ * category uses. The number continues after the highest one with that code anywhere in the shop.
+ */
+export function nextProductSku(slug: string, categorySkus: string[], allSkus: string[]): string {
+  const count = new Map<string, number>();
+  for (const s of categorySkus) {
+    const m = NUMBERED.exec(s);
+    if (m) count.set(m[1], (count.get(m[1]) ?? 0) + 1);
+  }
+  let code = [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (!code) {
+    const used = new Set(allSkus.map((s) => NUMBERED.exec(s)?.[1]).filter(Boolean));
+    const letters = slug.toUpperCase().replace(/[^A-Z]/g, "") || "PR";
+    const options = [letters.slice(0, 2), letters[0] + (letters.slice(1).replace(/[AEIOUY]/g, "")[0] ?? ""), letters.slice(0, 3), letters.slice(0, 4)];
+    code = options.find((c) => c.length >= 2 && !used.has(c)) ?? letters.slice(0, 2).padEnd(2, "X");
+  }
+  const max = Math.max(0, ...allSkus.map((s) => NUMBERED.exec(s)).filter((m) => m?.[1] === code).map((m) => Number(m![2])));
+  return `NDS-${code}-${String(max + 1).padStart(3, "0")}`;
+}

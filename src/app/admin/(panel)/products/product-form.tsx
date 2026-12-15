@@ -18,7 +18,7 @@ export async function ProductFields({ p, categories, colors, sizes, showCost }: 
       <div>
         <h3 className="a-label mb-3 border-b border-line pb-2">{t("Основное")}</h3>
         <div className="grid gap-4 md:grid-cols-4">
-          <Field label={t("Артикул (SKU)")} name="sku" defaultValue={p?.sku} required placeholder="NDS-DR-001" hint={t("Варианты получат SKU вида NDS-DR-001-BLK-M")} />
+          <Field label={t("Артикул (SKU)")} name="sku" defaultValue={p?.sku} required placeholder="NDS-DR-001" hint={p ? t("Варианты получат SKU вида NDS-DR-001-BLK-M") : t("Подставится сам, когда выберете категорию. Можно изменить.")} />
           <Select label={t("Категория")} name="categoryId" defaultValue={p?.categoryId} required options={[{ value: "", label: t("— выберите —") }, ...categories.map((c) => ({ value: c.id, label: c.label }))]} />
           <Select label={t("Статус")} name="status" defaultValue={p?.status ?? "DRAFT"} options={[{ value: "DRAFT", label: t("Черновик (не виден)") }, { value: "ACTIVE", label: t("Активен (в продаже)") }, { value: "ARCHIVED", label: t("Архив") }]} />
           <Field label={t("Slug (адрес страницы)")} name="slug" defaultValue={p?.slug} placeholder={t("создастся из названия")} />

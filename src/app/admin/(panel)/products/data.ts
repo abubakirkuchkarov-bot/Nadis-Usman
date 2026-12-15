@@ -1,6 +1,17 @@
 import "server-only";
 import { prisma } from "@/server/db";
 import type { AdminLang } from "@/lib/admin-i18n";
+import { nextProductSku } from "@/lib/sku";
+
+/** For the "New product" form: the SKU suggested for each category. */
+export async function nextSkuByCategory(): Promise<Record<string, string>> {
+  const [categories, products] = await Promise.all([
+    prisma.category.findMany({ select: { id: true, slug: true } }),
+    prisma.product.findMany({ select: { sku: true, categoryId: true } }),
+  ]);
+  const all = products.map((p) => p.sku);
+  return Object.fromEntries(categories.map((c) => [c.id, nextProductSku(c.slug, products.filter((p) => p.categoryId === c.id).map((p) => p.sku), all)]));
+}
 
 export async function productFormOptions(lang: AdminLang = "ru") {
   const [categories, colors, sizes] = await Promise.all([

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AdminImage } from "@/server/media/admin-images";
-import { UPLOAD_ERR, json, xhr } from "./upload-client";
+import { UPLOAD_ERR, json, uploadProductPhoto } from "./upload-client";
 import { useT } from "./lang";
 
 type Upload = { key: string; name: string; progress: number; error?: string };
@@ -51,20 +51,10 @@ export function ImageManager({ productId, colors, maxMb, canEdit }: { productId:
     setUploads((u) => [...u, { key, name: file.name, progress: 0 }]);
     try {
       if (file.size > maxMb * 1024 * 1024) throw new Error(t("Файл слишком большой (макс. {n} МБ)", { n: maxMb }));
-      const pre = await json(`/api/admin/products/${productId}/images/presign`, "POST", { name: file.name, type: file.type, size: file.size });
-      let res: { id: string };
-      if (pre.mode === "s3") {
-        await xhr("PUT", pre.url, file, (p) => setUp(key, { progress: Math.min(95, p) }), { "content-type": pre.contentType });
-        res = await json(`/api/admin/products/${productId}/images/complete`, "POST", { key: pre.key, name: file.name, colorId });
-      } else {
-        const fd = new FormData();
-        fd.append("file", file);
-        if (colorId) fd.append("colorId", colorId);
-        res = (await xhr("POST", `/api/admin/products/${productId}/images`, fd, (p) => setUp(key, { progress: Math.min(95, p) }))) as { id: string };
-      }
+      const id = await uploadProductPhoto(productId, file, colorId, (p) => setUp(key, { progress: Math.min(95, p) }));
       setUp(key, { progress: 100 });
       setTimeout(() => setUploads((u) => u.filter((x) => x.key !== key)), 800);
-      return res.id;
+      return id;
     } catch (e) {
       setUp(key, { error: e instanceof Error ? e.message : String(e) });
       return null;
